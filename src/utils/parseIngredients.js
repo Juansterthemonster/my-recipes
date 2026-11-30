@@ -9,7 +9,9 @@
  *   "1 1/2 tsp salt"          → amount "1 1/2 tsp",   name "salt"
  *   "Salt to taste"           → amount "to taste",    name "Salt"
  *   "Juice of 1 lemon"        → amount "",            name "Juice of 1 lemon"
- *   "Sauce:"                  → starts a new group labelled "Sauce"
+ *   "Sauce:" / "[Sauce]"      → starts a new group labelled "Sauce"
+ *   "Flour: 2 cups"           → amount "2 cups",      name "Flour"   (name first, then amount)
+ *   "Salt – a pinch"          → amount "a pinch",     name "Salt"
  *
  * Understands English, French and Spanish units. Anything it can't split
  * cleanly goes whole into `name` with an empty amount — the preview lets the
@@ -48,6 +50,9 @@ const OF_RE = /^\s*(?:of|de|del|d['’])\s*/i
 const PAREN_RE = /^\s*(\([^)]*\))/
 const OPTIONAL_RE = /\s*[([]?\b(?:optional|optionnel(?:le)?|facultatif|facultative|opcional)\b[)\]]?\s*/i
 const TO_TASTE_RE = /[,\s-]*\b(to taste|au go[uû]t|al gusto|as needed|selon le go[uû]t|seg[uú]n sea necesario)\b\.?\s*$/i
+// "Rice: 2 bowls", "Salt – a pinch": the name comes first, then the amount after a colon or spaced dash
+const NAME_FIRST_RE = /^(.*?\S)\s*(?::|\s[-–—]\s)\s*(.+)$/
+const LOOSE_AMOUNT_RE = /^(?:(?:an?|une?|un|una|some|un peu(?: de)?)\s+)?(?:pinch(?:es)?|dash(?:es)?|handful|splash|knob|pinc[ée]e|poign[ée]e|pizca|pu[ñn]ado|chorrito)\b|^(?:to taste|au go[uû]t|al gusto|as needed|selon le go[uû]t|seg[uú]n sea necesario)\b/i
 const LOOSE_QTY_RE = /^\s*(?:an?|une?|un|una|some|un peu de)\s+(pinch(?:es)?|dash(?:es)?|handful|splash|knob|pincée|pincee|poignée|poignee|pizca|puñado|punado|chorrito)\s*(?:of|de|d['’])?\s+/i
 
 function clean(s) {
@@ -56,6 +61,8 @@ function clean(s) {
 
 /** Is this line a group heading such as "Sauce:" or "For the dough"? */
 function groupLabel(line) {
+  const bracket = line.trim().match(/^\[([^\]]{1,40})\]$/) || line.trim().match(/^(?:#{1,6}\s+|\*\*)([^*]{1,40}?)(?:\*\*)?:?$/)
+  if (bracket) return clean(bracket[1])
   const m = line.match(/^\s*(?:for the |pour la |pour le |pour les |para la |para el |para )?([^:]{1,40}):\s*$/i)
   if (!m || /^\d/.test(line.trim())) return null
   return clean(line.trim().replace(/:\s*$/, ''))
@@ -83,7 +90,14 @@ export function parseIngredientLine(raw) {
   }
 
   const q = line.match(QTY_RE)
-  if (!q) return { name: clean(line), amount: '', optional }
+  if (!q) {
+    const nf = line.match(NAME_FIRST_RE)
+    if (nf && (QTY_RE.test(nf[2]) || LOOSE_AMOUNT_RE.test(nf[2].trim()))) {
+      const name = clean(nf[1])
+      if (name) return { name, amount: clean(nf[2]), optional }
+    }
+    return { name: clean(line), amount: '', optional }
+  }
 
   let rest = line.slice(q[0].length)
   const parts = [clean(q[1])]

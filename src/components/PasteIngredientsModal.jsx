@@ -63,7 +63,8 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
       if (smart.length) { setGroups(smart); setNote('ai') } else basicParse()
     } catch (e) {
       setBusy(false)
-      basicParse(e.code === 'limit' ? 'limit' : e.code === 'not_configured' ? '' : 'error')
+      console.warn('Smart paste fell back to the simple split:', e.code || e.message)   // see the Network tab for the reason
+      basicParse(e.code === 'limit' ? 'limit' : 'error')
     }
   }
   function handlePreview() {

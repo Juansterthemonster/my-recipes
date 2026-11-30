@@ -4,6 +4,7 @@ import { GLASS } from '../utils/glass'
 import GlassDialog from './GlassDialog'
 import { supabase } from '../supabase'
 import { useI18n, LANGUAGES, translate } from '../i18n'
+import { getAiConsent, setAiConsent, AI_DAILY_LIMIT } from '../utils/aiPaste'
 
 /* ─── SHARED STYLE TOKENS ────────────────────────────────────────────────────
    These mirror the values defined in AuthScreen.jsx — kept local so this
@@ -149,6 +150,7 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
   // Google-only accounts have no password to change
   const hasPassword = !session?.user?.identities || session.user.identities.some(i => i.provider === 'email')
   const [languageSaving, setLanguageSaving] = useState(false)
+  const [aiOn, setAiOn] = useState(() => getAiConsent() === 'yes')
   const [themePref, setThemePrefState] = useState(getThemePref)
   // ── Delete account (confirmation modal)
   const [deleteOpen, setDeleteOpen]       = useState(false)
@@ -532,6 +534,34 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
                   transition: 'background 150ms, color 150ms, border-color 150ms',
                 }}
               >{l.label}</button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* ── AI ingredient organising (per device) ── */}
+      <div className="lg:flex-1" style={card}>
+        <div style={sectionLabel}>{t('profile.ai')}</div>
+        <p style={{
+          fontFamily: 'var(--font-body)', fontSize: '0.875rem', color: 'var(--text-secondary)',
+          margin: '0 0 14px', lineHeight: 1.5,
+        }}>{t('profile.aiHint', { limit: AI_DAILY_LIMIT })}</p>
+        <div role="radiogroup" aria-label={t('profile.ai')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {[true, false].map(on => {
+            const active = aiOn === on
+            return (
+              <button
+                key={String(on)} type="button" role="radio" aria-checked={active}
+                onClick={() => { setAiConsent(on ? 'yes' : 'no'); setAiOn(on) }}
+                style={{
+                  padding: '8px 18px', borderRadius: 'var(--r-full)',
+                  border: `1.5px solid ${active ? 'var(--green-primary)' : 'var(--border-soft)'}`,
+                  background: active ? 'var(--green-primary)' : 'transparent',
+                  color: active ? 'var(--on-primary)' : 'var(--text-primary)',
+                  fontFamily: 'var(--font-body)', fontSize: '0.88rem', fontWeight: 500, cursor: 'pointer',
+                  transition: 'background 150ms, color 150ms, border-color 150ms',
+                }}
+              >{on ? t('profile.aiOn') : t('profile.aiOff')}</button>
             )
           })}
         </div>

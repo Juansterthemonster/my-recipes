@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n'
 import { parseIngredientText } from '../utils/parseIngredients'
+import { getAiConsent, setAiConsent, parseIngredientsWithAI, AI_DAILY_LIMIT } from '../utils/aiPaste'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    PasteIngredientsModal
-   Step 1: paste text.  Step 2: preview the parsed lines (amount / name /
+   Step 1: paste text (first time: ask permission to use AI).  Step 2: preview the parsed lines (amount / name /
    optional editable, lines removable).  onAdd receives
    [{ label, items: [{ name, amount, optional }] }].
    ───────────────────────────────────────────────────────────────────────────── */
@@ -29,6 +30,10 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
   const { t } = useI18n()
   const [text, setText]     = useState('')
   const [groups, setGroups] = useState(null)   // null = step 1
+  const [consent, setConsent]       = useState(() => getAiConsent())   // 'yes' | 'no' | null (not asked yet)
+  const [askConsent, setAskConsent] = useState(false)
+  const [busy, setBusy]             = useState(false)
+  const [note, setNote]             = useState('')   // '' | 'ai' | 'limit' | 'error'  (shown in step 2)
 
   const count = groups ? groups.reduce((n, g) => n + g.items.length, 0) : 0
 
@@ -42,6 +47,34 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
   }
   function updateLabel(gi, label) {
     setGroups(gs => gs.map((g, a) => a !== gi ? g : { ...g, label }))
+  }
+  // Simple, instant split (no AI). Also what we fall back to whenever AI can't be used.
+  function basicParse(why = '') {
+    setGroups(parseIngredientText(text))
+    setNote(why)
+  }
+  // Smart paste: AI organises the text; any problem quietly falls back to the simple split.
+  async function aiParse() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { basicParse(); return }
+    setBusy(true)
+    try {
+      const { groups: smart } = await parseIngredientsWithAI(text)
+      setBusy(false)
+      if (smart.length) { setGroups(smart); setNote('ai') } else basicParse()
+    } catch (e) {
+      setBusy(false)
+      basicParse(e.code === 'limit' ? 'limit' : e.code === 'not_configured' ? '' : 'error')
+    }
+  }
+  function handlePreview() {
+    if (busy) return
+    if (consent === 'yes') aiParse()
+    else if (consent === 'no') basicParse()
+    else setAskConsent(true)
+  }
+  function answerConsent(value) {
+    setAiConsent(value); setConsent(value); setAskConsent(false)
+    if (value === 'yes') aiParse(); else basicParse()
   }
   function handleAdd() {
     const cleaned = groups
@@ -72,23 +105,41 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
           {t('paste.title')}
         </div>
 
-        {!groups ? (
+        {!groups && askConsent ? (
+          <>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', color: 'var(--text-primary)' }}>{t('paste.consentTitle')}</div>
+            <p style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.55, color: 'var(--text-secondary)', fontFamily: 'var(--font-body)' }}>
+              {t('paste.consentBody', { limit: AI_DAILY_LIMIT })}
+            </p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+              <button type="button" onClick={() => answerConsent('no')} style={ghostBtn}>{t('paste.consentNo')}</button>
+              <button type="button" onClick={() => answerConsent('yes')} style={primaryBtn}>{t('paste.consentYes')}</button>
+            </div>
+          </>
+        ) : !groups ? (
           <>
             <p style={{ margin: 0, fontSize: '0.85rem', lineHeight: 1.5, color: 'var(--text-secondary)', fontFamily: 'var(--font-body)' }}>
-              {t('paste.hint')}
+              {consent === 'yes' ? t('paste.hintAI') : t('paste.hint')}
             </p>
             <textarea
               autoFocus value={text} onChange={e => setText(e.target.value)}
               placeholder={t('paste.placeholder')} rows={9}
               style={{ ...field, resize: 'vertical', lineHeight: 1.6 }}
             />
+            {consent === 'no' && (
+              <button type="button" onClick={() => setAskConsent(true)} style={{
+                alignSelf: 'flex-start', background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                fontFamily: 'var(--font-body)', fontSize: '0.8rem', color: 'var(--text-secondary)',
+                textDecoration: 'underline', textUnderlineOffset: 3,
+              }}>{t('paste.turnOnAI')}</button>
+            )}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button type="button" onClick={onClose} style={ghostBtn}>{t('paste.cancel')}</button>
               <button
-                type="button" disabled={!text.trim()}
-                onClick={() => setGroups(parseIngredientText(text))}
-                style={{ ...primaryBtn, opacity: text.trim() ? 1 : 0.5, cursor: text.trim() ? 'pointer' : 'default' }}
-              >{t('paste.preview')}</button>
+                type="button" disabled={!text.trim() || busy}
+                onClick={handlePreview}
+                style={{ ...primaryBtn, opacity: text.trim() && !busy ? 1 : 0.5, cursor: text.trim() && !busy ? 'pointer' : 'default' }}
+              >{busy ? t('paste.reading') : t('paste.preview')}</button>
             </div>
           </>
         ) : (
@@ -96,6 +147,14 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
             <p style={{ margin: 0, fontSize: '0.85rem', lineHeight: 1.5, color: 'var(--text-secondary)', fontFamily: 'var(--font-body)' }}>
               {t('paste.reviewHint')}
             </p>
+            {note && (
+              <p role="status" style={{
+                margin: 0, fontSize: '0.8rem', lineHeight: 1.5, fontFamily: 'var(--font-body)',
+                color: note === 'ai' ? 'var(--text-secondary)' : 'var(--text-primary)',
+                background: note === 'ai' ? 'transparent' : 'var(--green-tint)', borderRadius: 8,
+                padding: note === 'ai' ? 0 : '8px 12px',
+              }}>{t(`paste.note.${note}`, { limit: AI_DAILY_LIMIT })}</p>
+            )}
 
             {count === 0 && (
               <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)', fontFamily: 'var(--font-body)' }}>
@@ -146,7 +205,7 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
             ))}
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => setGroups(null)} style={ghostBtn}>{t('paste.back')}</button>
+              <button type="button" onClick={() => { setGroups(null); setNote('') }} style={ghostBtn}>{t('paste.back')}</button>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button type="button" onClick={onClose} style={ghostBtn}>{t('paste.cancel')}</button>
                 <button

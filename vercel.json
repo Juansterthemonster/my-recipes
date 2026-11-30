@@ -36,6 +36,9 @@
   "functions": {
     "api/optimize-photos.js": {
       "maxDuration": 60
+    },
+    "api/parse-ingredients.js": {
+      "maxDuration": 30
     }
   }
 }

@@ -25,6 +25,11 @@ Rules:
 - amount = the quantity with its unit, exactly as written (for example "1 1/2 cups", "3 cloves", "200 g", "to taste", "a pinch"). If there is no amount, use an empty string. If the text gives two measures such as "1 cup (240 ml)", keep both in the amount.
 - name = the ingredient with its preparation as written (for example "garlic, minced"). If an amount sits on a different line or after the name, pair it with the right ingredient.
 - Drop the linking word that sits between the amount and the ingredient: "of" in English, "de" or "del" in Spanish, "de", "du", "des" or "d'" in French. For example "1 kilogramo de Pierna de puerco" becomes amount "1 kilogramo" and name "Pierna de puerco"; "2 cups of flour" becomes amount "2 cups" and name "flour"; "4 Tallos de cebolla verde" becomes amount "4 Tallos" and name "cebolla verde". Only remove that one linking word right after the amount; keep any "de" or "of" that is part of the ingredient's own name.
+- Ignore bullets, checkboxes (▢ ☐ ✓), numbering and emoji in front of lines.
+- The amount is only the quantity and unit (plus a second measure in brackets if given, and a can or pack size such as "1 (400 g) can"). Size and preparation words stay in the name: "1 large onion, diced" is amount "1", name "large onion, diced"; "1 cup sugar, divided" is amount "1 cup", name "sugar, divided".
+- Keep ranges and fractions as written ("2-3", "½", "1 1/2"). Amounts written as words ("half a lemon", "one egg") stay as written.
+- If a single line lists several ingredients that each have their own amount ("2 eggs, 1 cup milk"), split them into separate items. Keep ingredients written as one item together ("Salt and pepper").
+- Headings can look like "Sauce:", "[Sauce]", "For the sauce", "FOR THE DOUGH" or "## Topping".
 - A line that is only a title such as "Ingredients", "Ingredientes" or "Ingrédients" is not an ingredient and not a group label: leave it out.
 - Keep the person's language and wording. Do not translate, convert units, change numbers, reword, or add ingredients or quantities that are not in the text.
 - If the text has section headings (for example "Sauce" or "For the dough"), return one group per heading, with the heading as the label (without a trailing colon). Otherwise return a single group with an empty label. Keep the original order.
@@ -119,7 +124,7 @@ export default async function handler(req, res) {
       headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 2048,
+        max_tokens: 4096,
         system: SYSTEM,
         tools: [TOOL],
         tool_choice: { type: 'tool', name: TOOL.name },

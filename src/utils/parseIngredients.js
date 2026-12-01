@@ -51,7 +51,7 @@ const UNITS = [
 ]
 const UNIT_RE = new RegExp(`^\\s*(${UNITS.join('|')})(?=[\\s.,;:)/]|$)`, 'i')
 
-const LEAD_BULLET_RE = /^\s*(?:[-*•▪◦·–—]+|\d+[.)])\s+/
+const LEAD_BULLET_RE = /^\s*(?:[▢☐□✓✔◯○●]\s*|[-*•▪◦·–—]+\s+|\d+[.)]\s+)/
 const OF_RE = /^\s*(?:de l['’]|(?:of|de la|del|de|du|des)\s+|d['’])/i
 const PAREN_RE = /^\s*(\([^)]*\))/
 const OPTIONAL_RE = /\s*[([]?\b(?:optional|optionnel(?:le)?|facultatif|facultative|opcional)\b[)\]]?\s*/i
@@ -59,7 +59,7 @@ const TO_TASTE_RE = /[,\s-]*\b(to taste|au go[uû]t|al gusto|as needed|selon le 
 // "Rice: 2 bowls", "Salt – a pinch": the name comes first, then the amount after a colon or spaced dash
 const NAME_FIRST_RE = /^(.*?\S)\s*(?::|\s[-–—]\s)\s*(.+)$/
 const LOOSE_AMOUNT_RE = /^(?:(?:an?|une?|un|una|some|un peu(?: de)?)\s+)?(?:pinch(?:es)?|dash(?:es)?|handful|splash|knob|pinc[ée]e|poign[ée]e|pizca|pu[ñn]ado|chorrito)\b|^(?:to taste|au go[uû]t|al gusto|as needed|selon le go[uû]t|seg[uú]n sea necesario)\b/i
-const LOOSE_QTY_RE = /^\s*(?:an?|une?|un|una|some|un peu de)\s+(pinch(?:es)?|dash(?:es)?|handful|splash|knob|pincée|pincee|poignée|poignee|pizca|puñado|punado|chorrito)\s*(?:of|de|d['’])?\s+/i
+const LOOSE_QTY_RE = /^\s*(?:(?:an?|une?|un|una|some|un peu de)\s+)?(pinch(?:es)?|dash(?:es)?|handful|splash|knob|pincée|pincee|poignée|poignee|pizca|puñado|punado|chorrito)\s*(?:of|de|d['’])?\s+/i
 
 const TITLE_RE = /^(?:ingredients?|ingr[ée]dients?|ingredientes)\s*:?$/i
 
@@ -71,13 +71,14 @@ function clean(s) {
 function groupLabel(line) {
   const bracket = line.trim().match(/^\[([^\]]{1,40})\]$/) || line.trim().match(/^(?:#{1,6}\s+|\*\*)([^*]{1,40}?)(?:\*\*)?:?$/)
   if (bracket) return clean(bracket[1])
+  if (/^(?:for the|for|pour la|pour le|pour les|pour l['’]|para la|para el|para los|para las|para)\s+[^\d:]{1,35}$/i.test(line.trim())) return clean(line.trim())
   const m = line.match(/^\s*(?:for the |pour la |pour le |pour les |para la |para el |para )?([^:]{1,40}):\s*$/i)
   if (!m || /^\d/.test(line.trim())) return null
   return clean(line.trim().replace(/:\s*$/, ''))
 }
 
 export function parseIngredientLine(raw) {
-  let line = raw.replace(LEAD_BULLET_RE, '').trim()
+  let line = raw.replace(/⁄/g, '/').replace(LEAD_BULLET_RE, '').trim()
   if (!line) return null
 
   let optional = false
@@ -99,6 +100,8 @@ export function parseIngredientLine(raw) {
 
   const q = line.match(QTY_RE)
   if (!q) {
+    const np = line.match(/^(.*?\S)\s*\(([^)]+)\)\s*$/)
+    if (np && (QTY_RE.test(np[2].trim()) || LOOSE_AMOUNT_RE.test(np[2].trim()))) return { name: clean(np[1]), amount: clean(np[2]), optional }
     const nf = line.match(NAME_FIRST_RE)
     if (nf && (QTY_RE.test(nf[2]) || LOOSE_AMOUNT_RE.test(nf[2].trim()))) {
       const name = clean(nf[1])
@@ -117,6 +120,8 @@ export function parseIngredientLine(raw) {
   // number must be followed by a space, unit or end ("2eggs" is unusual → treat as is)
   const unit = rest.match(UNIT_RE)
   if (unit) { parts.push(unit[1].trim()); rest = rest.slice(unit[0].length) }
+  const paren2 = rest.match(PAREN_RE)
+  if (unit && paren2 && /\d/.test(paren2[1])) { parts.push(paren2[1]); rest = rest.slice(paren2[0].length) }
 
   // glued quantity+unit with nothing else, e.g. "200g" handled by UNIT_RE (\s* prefix)
   rest = rest.replace(OF_RE, '')

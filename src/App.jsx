@@ -138,7 +138,14 @@ export default function App() {
       setAuthView(s?.view === 'auth' ? (s.mode || 'signin') : null)
       if (s?.view === 'auth') return
       if (!s) { setSelectedRecipe(null); setView('browse'); setActiveTab('mine'); return }
-      if (s.view === 'detail' && s.recipe)         { setSelectedRecipe(s.recipe); setDetailFromCollection(!!s.fromCollection); setView('detail') }
+      if (s.view === 'detail' && s.recipe) {
+        // Coming back from saving an edit: show the freshly saved recipe, not the stale copy in history
+        const fresh = savedRecipeRef.current
+        savedRecipeRef.current = null
+        const r = fresh && fresh.id === s.recipe.id ? fresh : s.recipe
+        if (r !== s.recipe) window.history.replaceState({ ...s, recipe: r }, '', '#detail')
+        setSelectedRecipe(r); setDetailFromCollection(!!s.fromCollection); setView('detail')
+      }
       else if (s.view === 'edit' && s.recipe)     { setSelectedRecipe(s.recipe); setView('edit') }
       else if (s.view === 'add')                  { setSelectedRecipe(null);     setView('add') }
       else if (s.view === 'profile')              { setView('profile') }
@@ -374,6 +381,7 @@ export default function App() {
     setView('collection')
   }
 
+  const savedRecipeRef = useRef(null)
   function goBack() {
     window.history.back()
   }
@@ -394,8 +402,18 @@ export default function App() {
       .then(({ count, error }) => { if (!error && count === 1) armTour('share-first') })
   }
 
-  function handleSaved(isEdit) {
+  async function handleSaved(isEdit) {
     if (!isEdit) armShareTourIfFirst()
+    if (isEdit && selectedRecipe?.id && window.history.state?.view === 'edit') {
+      // Go back to the recipe's detail page (one step back in history), showing the saved changes
+      const { data: fresh } = await supabase.from('recipes').select('*').eq('id', selectedRecipe.id).maybeSingle()
+      if (fresh) {
+        savedRecipeRef.current = { ...selectedRecipe, ...fresh }
+        window.history.back()
+        showToast(t('app.toast.savedChanges'))
+        return
+      }
+    }
     goHome()
     showToast(isEdit ? t('app.toast.savedChanges') : t('app.toast.saved'))
   }

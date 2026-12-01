@@ -28,6 +28,8 @@ const QTY_RE = new RegExp(`^(${NUM}(?:\\s*${RANGE_WORD}\\s*${NUM})?)`, 'i')
 const UNITS = [
   // multiword (fr / es)
   'cuill[eè]res? [àa] soupe', 'cuill[eè]res? [àa] caf[ée]', 'cuill[eè]res? [àa] th[ée]',
+  'cuill[eè]r[ée]es? [àa] soupe', 'cuill[eè]r[ée]es? [àa] caf[ée]', 'cuill[eè]r[ée]es? [àa] th[ée]',
+  'c[àa][sc]\\.?',
   'c\\. ?[àa] ?(?:soupe|s|caf[ée]|th[ée]|c)\\.?', 'cucharadas? soperas?', 'cucharaditas?', 'cucharadas?',
   'fl\\.? oz', 'fluid ounces?',
   // English
@@ -39,6 +41,9 @@ const UNITS = [
   // French
   'tasses?', 'gousses?', 'pinc[ée]es?', 'bo[iî]tes?', 'conserves?', 'tranches?', 'morceaux?', 'bottes?', 'brins?',
   'paquets?', 'poign[ée]es?', 'onces?', 'livres?', 'grammes?', 'litres?', 'cl', 'dl', 'filets?',
+  'kilogrammes?', 'millilitres?', 'centilitres?', 'd[ée]cilitres?', 'tiges?', 'feuilles?', 'branches?', 'rondelles?',
+  'sachets?', 'pots?', 'verres?', 'bouquets?', 'gouttes?', 'bocaux?', 'barquettes?', 'quartiers?', 't[êe]tes?',
+  'carr[ée]s?', 'b[âa]tons?', 'noisettes?', 'cubes?',
   // Spanish
   'tazas?', 'dientes?', 'pizcas?', 'latas?', 'rebanadas?', 'rodajas?', 'piezas?', 'manojos?', 'ramas?', 'ramitas?',
   'paquetes?', 'pu[ñn]ados?', 'onzas?', 'libras?', 'gramos?', 'kilos?', 'cabezas?', 'barras?', 'botellas?',
@@ -47,7 +52,7 @@ const UNITS = [
 const UNIT_RE = new RegExp(`^\\s*(${UNITS.join('|')})(?=[\\s.,;:)/]|$)`, 'i')
 
 const LEAD_BULLET_RE = /^\s*(?:[-*•▪◦·–—]+|\d+[.)])\s+/
-const OF_RE = /^\s*(?:of|de|del|d['’])\s*/i
+const OF_RE = /^\s*(?:de l['’]|(?:of|de la|del|de|du|des)\s+|d['’])/i
 const PAREN_RE = /^\s*(\([^)]*\))/
 const OPTIONAL_RE = /\s*[([]?\b(?:optional|optionnel(?:le)?|facultatif|facultative|opcional)\b[)\]]?\s*/i
 const TO_TASTE_RE = /[,\s-]*\b(to taste|au go[uû]t|al gusto|as needed|selon le go[uû]t|seg[uú]n sea necesario)\b\.?\s*$/i

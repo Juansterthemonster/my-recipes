@@ -18,7 +18,7 @@ export function setAiConsent(value) {   // 'yes' | 'no'
   try { localStorage.setItem(KEY, value) } catch { /* memory still holds */ }
 }
 
-const fail = code => Object.assign(new Error(code), { code })
+const fail = (code, detail) => Object.assign(new Error(code), { code, detail })
 
 /** Ask the server to organise pasted text → [{ label, items: [{ name, amount, optional }] }] */
 export async function parseIngredientsWithAI(text, timeoutMs = 14000) {
@@ -37,7 +37,7 @@ export async function parseIngredientsWithAI(text, timeoutMs = 14000) {
     })
     if (!res.ok) {
       const body = await res.json().catch(() => ({}))
-      throw fail(body.error || String(res.status))
+      throw fail(body.error || String(res.status), body.detail)
     }
     const json = await res.json()
     const groups = (json.groups || []).map(g => ({

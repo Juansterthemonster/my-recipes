@@ -4,7 +4,7 @@
 //   POST /api/parse-ingredients   Authorization: Bearer <the signed-in user's Supabase token>
 //   body { text }  →  200 { groups, remaining }
 //   errors: 401 not signed in · 400/413 bad or too-long text · 429 { error:'limit' } daily limit reached
-//           503 { error:'not_configured' } · 502 { error:'ai_failed' }
+//           503 { error:'not_configured' } · 502 { error:'ai_failed' }  (503/502 also carry a short `detail` for debugging)
 // The app treats every error as "use the simple parser instead", so nothing here can block a recipe.
 //
 // Counts against a per-user daily allowance (see supabase_migration_ai_quota.sql).
@@ -100,7 +100,8 @@ export default async function handler(req, res) {
   const { data: quota, error: quotaErr } = await user.rpc('use_ai_quota', { p_limit: DAILY_LIMIT })
   if (quotaErr) {
     const notSignedIn = quotaErr.code === '42501' || /JWT/i.test(quotaErr.message || '')
-    res.status(notSignedIn ? 401 : 503).json({ error: notSignedIn ? 'auth' : 'not_configured' })
+    console.error('use_ai_quota failed:', quotaErr.code, quotaErr.message)
+    res.status(notSignedIn ? 401 : 503).json({ error: notSignedIn ? 'auth' : 'not_configured', detail: `${quotaErr.code || ''} ${quotaErr.message || ''}`.trim().slice(0, 200) })
     return
   }
   const row = Array.isArray(quota) ? quota[0] : quota
@@ -123,16 +124,19 @@ export default async function handler(req, res) {
         messages: [{ role: 'user', content: `<pasted_text>\n${text}\n</pasted_text>` }],
       }),
     })
-    if (!r.ok) throw new Error(`Anthropic ${r.status}`)
+    if (!r.ok) {
+      const body = await r.text().catch(() => '')
+      throw Object.assign(new Error(`Anthropic ${r.status}`), { detail: `${r.status} ${body}`.slice(0, 300) })
+    }
     const data = await r.json()
     const call = (data.content || []).find(b => b.type === 'tool_use')
     const groups = sanitize(call?.input)
     if (!groups.length) { await refund(); res.status(200).json({ groups: [], remaining: DAILY_LIMIT - row.used + 1 }); return }
     res.status(200).json({ groups, remaining: Math.max(0, DAILY_LIMIT - row.used) })
   } catch (err) {
-    console.error('parse-ingredients failed:', err?.message || err)
+    console.error('parse-ingredients failed:', err?.message || err, err?.detail || '')
     await refund()
-    res.status(502).json({ error: 'ai_failed' })
+    res.status(502).json({ error: 'ai_failed', detail: err?.detail || String(err?.message || err).slice(0, 200) })
   } finally {
     clearTimeout(timer)
   }

@@ -125,7 +125,7 @@ export default function PasteStepsModal({ onAdd, onClose }) {
               <button type="button" onClick={() => setAskConsent(true)} style={{ ...linkBtn, alignSelf: 'flex-start', fontSize: '0.8rem' }}>{t('paste.turnOnAI')}</button>
             )}
             {error && (
-              <p role="alert" style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.5, color: '#B3261E', fontFamily: 'var(--font-body)' }}>{error}</p>
+              <p role="alert" style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.5, color: 'var(--danger-text)', fontFamily: 'var(--font-body)' }}>{error}</p>
             )}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button type="button" onClick={onClose} style={ghostBtn}>{t('paste.cancel')}</button>
@@ -229,7 +229,7 @@ export default function PasteStepsModal({ onAdd, onClose }) {
             )}
 
             {error && (
-              <p role="alert" style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.5, color: '#B3261E', fontFamily: 'var(--font-body)' }}>{error}</p>
+              <p role="alert" style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.5, color: 'var(--danger-text)', fontFamily: 'var(--font-body)' }}>{error}</p>
             )}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <button type="button" onClick={() => { setSteps(null); setExtraGroups([]); setNote('') }} style={ghostBtn}>{t('paste.back')}</button>

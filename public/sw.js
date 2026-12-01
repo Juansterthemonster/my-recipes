@@ -6,11 +6,14 @@
 // caching only kicks in offline. Static JS/CSS/images are fingerprinted
 // per build by Vite, so those ARE safe to cache aggressively.
 
-const CACHE_NAME = 'sazon-shell-v3';
+const CACHE_NAME = 'sazon-shell-v4';
+// Local dev (`npm run dev`): never cache or intercept — Vite serves unhashed /src files.
+const IS_LOCAL = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
 const APP_SHELL = ['/', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
+  if (IS_LOCAL) return;
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL).catch(() => {}))
   );
@@ -20,12 +23,15 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      // On localhost wipe every cache (incl. this one) so an old dev session is unstuck; elsewhere drop old versions.
+      .then((keys) => Promise.all(keys.filter((k) => IS_LOCAL || k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => { if (IS_LOCAL) return self.registration.unregister(); })
   );
 });
 
 self.addEventListener('fetch', (event) => {
+  if (IS_LOCAL) return; // let the browser go straight to the Vite dev server
   const { request } = event;
   if (request.method !== 'GET') return;
 

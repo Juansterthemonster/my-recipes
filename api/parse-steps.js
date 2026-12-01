@@ -6,7 +6,7 @@
 //   errors: same as /api/parse-ingredients (401 · 400/413 · 429 limit · 503 not_configured · 502 ai_failed).
 // The app treats every error as "use the simple splitter instead".
 //
-// Shares the same daily allowance as ingredient pasting (use_ai_quota), so no extra database setup is needed.
+// Has its own daily allowance (feature 'paste_steps', see supabase_migration_ai_quota_per_feature.sql), separate from ingredients.
 // Env (Vercel): ANTHROPIC_API_KEY, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
 
 import { createClient } from '@supabase/supabase-js'
@@ -74,7 +74,7 @@ export default async function handler(req, res) {
   const user = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: auth } },
   })
-  const { data: quota, error: quotaErr } = await user.rpc('use_ai_quota', { p_limit: DAILY_LIMIT })
+  const { data: quota, error: quotaErr } = await user.rpc('use_ai_quota', { p_limit: DAILY_LIMIT, p_feature: 'paste_steps' })
   if (quotaErr) {
     const notSignedIn = quotaErr.code === '42501' || /JWT/i.test(quotaErr.message || '')
     console.error('use_ai_quota failed:', quotaErr.code, quotaErr.message)
@@ -84,7 +84,7 @@ export default async function handler(req, res) {
   const row = Array.isArray(quota) ? quota[0] : quota
   if (!row?.allowed) { res.status(429).json({ error: 'limit', limit: DAILY_LIMIT }); return }
 
-  const refund = () => user.rpc('refund_ai_quota').then(() => {}, () => {})
+  const refund = () => user.rpc('refund_ai_quota', { p_feature: 'paste_steps' }).then(() => {}, () => {})
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {

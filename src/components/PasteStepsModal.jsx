@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n'
 import { parseStepsText } from '../utils/parseSteps'
+import { parseIngredientText } from '../utils/parseIngredients'
+import { splitRecipeText } from '../utils/splitRecipe'
 import { getAiConsent, setAiConsent, parseStepsWithAI, AI_DAILY_LIMIT } from '../utils/aiPaste'
 import { field, primaryBtn, ghostBtn } from './PasteIngredientsModal'
 
@@ -20,19 +22,33 @@ export default function PasteStepsModal({ onAdd, onClose }) {
   const { t } = useI18n()
   const [text, setText]   = useState('')
   const [steps, setSteps] = useState(null)   // null = step 1
+  const [extraGroups, setExtraGroups] = useState([])
+  const [includeGroups, setIncludeGroups] = useState(true)
   const [consent, setConsent]       = useState(() => getAiConsent())
   const [askConsent, setAskConsent] = useState(false)
+  const [error, setError]     = useState('')
   const [busy, setBusy]             = useState(false)
   const [note, setNote]             = useState('')   // '' | 'ai' | 'limit' | 'error'
 
-  function basicParse(why = '') { setSteps(parseStepsText(text)); setNote(why) }
+  function basicParse(why = '') {
+    const whole = splitRecipeText(text)   // a whole recipe pasted: method AND ingredients, even without AI
+    setSteps(parseStepsText(whole ? whole.method : text))
+    setExtraGroups(whole ? parseIngredientText(whole.ingredients) : [])
+    setIncludeGroups(!!whole)
+    setNote(why)
+  }
   async function aiParse() {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { basicParse(); return }
     setBusy(true)
     try {
-      const { steps: smart } = await parseStepsWithAI(text)
+      const { steps: smart, groups: smartGroups } = await parseStepsWithAI(text)
       setBusy(false)
-      if (smart.length) { setSteps(smart); setNote('ai') } else basicParse()
+      if (smart.length || smartGroups.length) {
+        setSteps(smart)
+        setExtraGroups(smartGroups)
+        setIncludeGroups(smartGroups.length > 0)
+        setNote('ai')
+      } else basicParse()
     } catch (e) {
       setBusy(false)
       console.warn('Smart paste (steps) fell back to the simple split:', e.code || e.message, e.detail || '')
@@ -41,6 +57,8 @@ export default function PasteStepsModal({ onAdd, onClose }) {
   }
   function handlePreview() {
     if (busy) return
+    if (!text.trim()) { setError(t('paste.errorEmpty')); return }
+    setError('')
     if (consent === 'yes') aiParse()
     else if (consent === 'no') basicParse()
     else setAskConsent(true)
@@ -53,10 +71,17 @@ export default function PasteStepsModal({ onAdd, onClose }) {
   const remove = i => setSteps(ss => ss.filter((_, a) => a !== i))
   const joinWithPrev = i => setSteps(ss => ss.flatMap((s, a) => a === i ? [] : a === i - 1 ? [`${s.trim()} ${ss[i].trim()}`.trim()] : [s]))
   function handleAdd() {
+    setError('')
     const cleaned = steps.map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean)
-    if (cleaned.length) onAdd(cleaned)
+    const cleanedGroups = includeGroups
+      ? extraGroups.map(g => ({ ...g, items: g.items.filter(it => it.name.trim() || it.amount.trim()) })).filter(g => g.items.length > 0)
+      : []
+    if (cleaned.length || cleanedGroups.length) onAdd(cleaned, cleanedGroups)
+    else setError(t('paste.errorNothing'))
   }
   const count = steps ? steps.filter(s => s.trim()).length : 0
+  const extraIngRawCount = extraGroups.reduce((n, g) => n + g.items.length, 0)
+  const extraIngCount = includeGroups ? extraIngRawCount : 0
 
   return (
     <div onClick={onClose} style={{
@@ -92,18 +117,21 @@ export default function PasteStepsModal({ onAdd, onClose }) {
               {consent === 'yes' ? t('pasteSteps.hintAI') : t('pasteSteps.hint')}
             </p>
             <textarea
-              autoFocus value={text} onChange={e => setText(e.target.value)}
+              autoFocus value={text} onChange={e => { setText(e.target.value); if (error) setError('') }}
               placeholder={t('pasteSteps.placeholder')} rows={9}
               style={{ ...field, resize: 'vertical', lineHeight: 1.6 }}
             />
             {consent === 'no' && (
               <button type="button" onClick={() => setAskConsent(true)} style={{ ...linkBtn, alignSelf: 'flex-start', fontSize: '0.8rem' }}>{t('paste.turnOnAI')}</button>
             )}
+            {error && (
+              <p role="alert" style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.5, color: '#B3261E', fontFamily: 'var(--font-body)' }}>{error}</p>
+            )}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button type="button" onClick={onClose} style={ghostBtn}>{t('paste.cancel')}</button>
               <button
-                type="button" disabled={!text.trim() || busy} onClick={handlePreview}
-                style={{ ...primaryBtn, opacity: text.trim() && !busy ? 1 : 0.5, cursor: text.trim() && !busy ? 'pointer' : 'default' }}
+                type="button" onClick={handlePreview}
+                style={{ ...primaryBtn, opacity: busy ? 0.7 : 1, cursor: busy ? 'default' : 'pointer' }}
               >{busy ? t('pasteSteps.reading') : t('paste.preview')}</button>
             </div>
           </>
@@ -120,7 +148,7 @@ export default function PasteStepsModal({ onAdd, onClose }) {
                 padding: note === 'ai' ? 0 : '8px 12px',
               }}>{t(`pasteSteps.note.${note}`, { limit: AI_DAILY_LIMIT })}</p>
             )}
-            {steps.length === 0 && (
+            {steps.length === 0 && extraIngCount === 0 && (
               <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)', fontFamily: 'var(--font-body)' }}>{t('paste.empty')}</p>
             )}
 
@@ -152,14 +180,65 @@ export default function PasteStepsModal({ onAdd, onClose }) {
               ))}
             </div>
 
+            {extraIngRawCount > 0 && (
+              <div style={{ background: 'var(--surface)', border: '1px solid var(--border-soft)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox" checked={includeGroups} onChange={e => setIncludeGroups(e.target.checked)}
+                    style={{ width: 16, height: 16, accentColor: 'var(--green-primary)' }}
+                  />
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-body)' }}>
+                    {t('pasteSteps.includeIngredients', { count: extraIngRawCount })}
+                  </span>
+                </label>
+                {includeGroups && extraGroups.map((g, gi) => (
+                  <div key={gi} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {g.label !== '' && (
+                      <input
+                        value={g.label}
+                        onChange={e => setExtraGroups(gs => gs.map((gr, a) => a === gi ? { ...gr, label: e.target.value } : gr))}
+                        aria-label={t('paste.group')} placeholder={t('paste.group')}
+                        style={{ ...field, fontWeight: 600 }}
+                      />
+                    )}
+                    {g.items.map((it, ii) => (
+                      <div key={ii} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <input
+                          value={it.amount}
+                          onChange={e => setExtraGroups(gs => gs.map((gr, a) => a !== gi ? gr : { ...gr, items: gr.items.map((x, b) => b === ii ? { ...x, amount: e.target.value } : x) }))}
+                          aria-label={t('paste.amount')} placeholder={t('paste.amount')}
+                          style={{ ...field, flex: '0 0 32%', minWidth: 0 }}
+                        />
+                        <input
+                          value={it.name}
+                          onChange={e => setExtraGroups(gs => gs.map((gr, a) => a !== gi ? gr : { ...gr, items: gr.items.map((x, b) => b === ii ? { ...x, name: e.target.value } : x) }))}
+                          aria-label={t('paste.name')} placeholder={t('paste.name')}
+                          style={{ ...field, flex: 1, minWidth: 0 }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setExtraGroups(gs => gs.map((gr, a) => a !== gi ? gr : { ...gr, items: gr.items.filter((_, b) => b !== ii) }).filter(gr => gr.items.length > 0))}
+                          aria-label={t('paste.remove')}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', fontSize: '1.2rem', lineHeight: 1, padding: '4px 6px' }}
+                        >×</button>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {error && (
+              <p role="alert" style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.5, color: '#B3261E', fontFamily: 'var(--font-body)' }}>{error}</p>
+            )}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => { setSteps(null); setNote('') }} style={ghostBtn}>{t('paste.back')}</button>
+              <button type="button" onClick={() => { setSteps(null); setExtraGroups([]); setNote('') }} style={ghostBtn}>{t('paste.back')}</button>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button type="button" onClick={onClose} style={ghostBtn}>{t('paste.cancel')}</button>
                 <button
-                  type="button" disabled={count === 0} onClick={handleAdd}
-                  style={{ ...primaryBtn, opacity: count ? 1 : 0.5, cursor: count ? 'pointer' : 'default' }}
-                >{t('pasteSteps.add', { count })}</button>
+                  type="button" onClick={handleAdd}
+                  style={primaryBtn}
+                >{count && extraIngCount ? t('paste.addToRecipe') : extraIngCount ? t('paste.add', { count: extraIngCount }) : t('pasteSteps.add', { count })}</button>
               </div>
             </div>
           </>

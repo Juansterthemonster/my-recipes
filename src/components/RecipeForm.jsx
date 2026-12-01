@@ -464,11 +464,8 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
   // Merge pasted ingredients: replace an untouched/empty list; otherwise a single
   // unlabeled pasted group joins the last group and labeled groups are appended.
   // Pasted steps go after whatever is already written — one line per numbered step
-  function addPastedSteps(list) {
-    setSteps(cur => (cur.trim() ? cur.replace(/\s+$/, '') + '\n' : '') + list.join('\n'))
-    setPasteStepsOpen(false)
-  }
-  function addPastedIngredients(parsed) {
+  function mergePastedIngredients(parsed) {
+    if (!parsed?.length) return
     setIngredientGroups(gs => {
       const isBlank = gs.every(g => !g.label.trim() && g.items.every(it => !it.name.trim() && !it.amount.trim()))
       const toGroup = g => ({ id: newId(), label: g.label, items: g.items.map(it => newItem(it)) })
@@ -482,6 +479,19 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
       }
       return [...gs, ...parsed.map(toGroup)]
     })
+  }
+  function appendPastedSteps(list) {
+    if (!list?.length) return
+    setSteps(cur => (cur.trim() ? cur.replace(/\s+$/, '') + '\n' : '') + list.join('\n'))
+  }
+  function addPastedSteps(list, extraGroups) {
+    appendPastedSteps(list)
+    mergePastedIngredients(extraGroups)
+    setPasteStepsOpen(false)
+  }
+  function addPastedIngredients(parsed, extraSteps) {
+    mergePastedIngredients(parsed)
+    appendPastedSteps(extraSteps)
     setPasteOpen(false)
   }
   function addGroup() {

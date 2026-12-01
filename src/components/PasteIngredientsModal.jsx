@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n'
 import { parseIngredientText } from '../utils/parseIngredients'
+import { parseStepsText } from '../utils/parseSteps'
+import { splitRecipeText } from '../utils/splitRecipe'
 import { getAiConsent, setAiConsent, parseIngredientsWithAI, AI_DAILY_LIMIT } from '../utils/aiPaste'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -30,12 +32,16 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
   const { t } = useI18n()
   const [text, setText]     = useState('')
   const [groups, setGroups] = useState(null)   // null = step 1
+  const [extraSteps, setExtraSteps] = useState([])
+  const [includeSteps, setIncludeSteps] = useState(true)
   const [consent, setConsent]       = useState(() => getAiConsent())   // 'yes' | 'no' | null (not asked yet)
   const [askConsent, setAskConsent] = useState(false)
+  const [error, setError]     = useState('')
   const [busy, setBusy]             = useState(false)
   const [note, setNote]             = useState('')   // '' | 'ai' | 'limit' | 'error'  (shown in step 2)
 
   const count = groups ? groups.reduce((n, g) => n + g.items.length, 0) : 0
+  const extraStepCount = includeSteps ? extraSteps.filter(s => s.trim()).length : 0
 
   function updateItem(gi, ii, patch) {
     setGroups(gs => gs.map((g, a) => a !== gi ? g : { ...g, items: g.items.map((it, b) => b !== ii ? it : { ...it, ...patch }) }))
@@ -50,7 +56,10 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
   }
   // Simple, instant split (no AI). Also what we fall back to whenever AI can't be used.
   function basicParse(why = '') {
-    setGroups(parseIngredientText(text))
+    const whole = splitRecipeText(text)   // a whole recipe pasted: ingredients AND method, even without AI
+    setGroups(parseIngredientText(whole ? whole.ingredients : text))
+    setExtraSteps(whole ? parseStepsText(whole.method) : [])
+    setIncludeSteps(!!whole)
     setNote(why)
   }
   // Smart paste: AI organises the text; any problem quietly falls back to the simple split.
@@ -58,9 +67,14 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { basicParse(); return }
     setBusy(true)
     try {
-      const { groups: smart } = await parseIngredientsWithAI(text)
+      const { groups: smart, steps: smartSteps } = await parseIngredientsWithAI(text)
       setBusy(false)
-      if (smart.length) { setGroups(smart); setNote('ai') } else basicParse()
+      if (smart.length || smartSteps.length) {
+        setGroups(smart)
+        setExtraSteps(smartSteps)
+        setIncludeSteps(smartSteps.length > 0)
+        setNote('ai')
+      } else basicParse()
     } catch (e) {
       setBusy(false)
       console.warn('Smart paste fell back to the simple split:', e.code || e.message, e.detail || '')
@@ -69,6 +83,8 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
   }
   function handlePreview() {
     if (busy) return
+    if (!text.trim()) { setError(t('paste.errorEmpty')); return }
+    setError('')
     if (consent === 'yes') aiParse()
     else if (consent === 'no') basicParse()
     else setAskConsent(true)
@@ -78,10 +94,13 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
     if (value === 'yes') aiParse(); else basicParse()
   }
   function handleAdd() {
+    setError('')
     const cleaned = groups
       .map(g => ({ ...g, items: g.items.filter(it => it.name.trim() || it.amount.trim()) }))
       .filter(g => g.items.length > 0)
-    if (cleaned.length) onAdd(cleaned)
+    const cleanedSteps = includeSteps ? extraSteps.map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean) : []
+    if (cleaned.length || cleanedSteps.length) onAdd(cleaned, cleanedSteps)
+    else setError(t('paste.errorNothing'))
   }
 
   return (
@@ -123,7 +142,7 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
               {consent === 'yes' ? t('paste.hintAI') : t('paste.hint')}
             </p>
             <textarea
-              autoFocus value={text} onChange={e => setText(e.target.value)}
+              autoFocus value={text} onChange={e => { setText(e.target.value); if (error) setError('') }}
               placeholder={t('paste.placeholder')} rows={9}
               style={{ ...field, resize: 'vertical', lineHeight: 1.6 }}
             />
@@ -134,12 +153,14 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
                 textDecoration: 'underline', textUnderlineOffset: 3,
               }}>{t('paste.turnOnAI')}</button>
             )}
+            {error && (
+              <p role="alert" style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.5, color: '#B3261E', fontFamily: 'var(--font-body)' }}>{error}</p>
+            )}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button type="button" onClick={onClose} style={ghostBtn}>{t('paste.cancel')}</button>
               <button
-                type="button" disabled={!text.trim() || busy}
-                onClick={handlePreview}
-                style={{ ...primaryBtn, opacity: text.trim() && !busy ? 1 : 0.5, cursor: text.trim() && !busy ? 'pointer' : 'default' }}
+                type="button" onClick={handlePreview}
+                style={{ ...primaryBtn, opacity: busy ? 0.7 : 1, cursor: busy ? 'default' : 'pointer' }}
               >{busy ? t('paste.reading') : t('paste.preview')}</button>
             </div>
           </>
@@ -157,7 +178,7 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
               }}>{t(`paste.note.${note}`, { limit: AI_DAILY_LIMIT })}</p>
             )}
 
-            {count === 0 && (
+            {count === 0 && extraStepCount === 0 && (
               <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)', fontFamily: 'var(--font-body)' }}>
                 {t('paste.empty')}
               </p>
@@ -205,14 +226,51 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
               </div>
             ))}
 
+            {extraSteps.length > 0 && (
+              <div style={{ background: 'var(--surface)', border: '1px solid var(--border-soft)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox" checked={includeSteps} onChange={e => setIncludeSteps(e.target.checked)}
+                    style={{ width: 16, height: 16, accentColor: 'var(--green-primary)' }}
+                  />
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-body)' }}>
+                    {t('paste.includeSteps', { count: extraSteps.length })}
+                  </span>
+                </label>
+                {includeSteps && extraSteps.map((s, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <span style={{
+                      flex: '0 0 24px', height: 24, borderRadius: '50%', background: 'var(--green-primary)', color: 'var(--on-primary)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 5,
+                      fontSize: '0.72rem', fontWeight: 600, fontFamily: 'var(--font-body)',
+                    }}>{i + 1}</span>
+                    <textarea
+                      value={s} onChange={e => setExtraSteps(ss => ss.map((v, a) => a === i ? e.target.value : v))}
+                      rows={Math.min(4, Math.max(2, Math.ceil(s.length / 48)))}
+                      aria-label={t('pasteSteps.stepN', { n: i + 1 })}
+                      style={{ ...field, flex: 1, minWidth: 0, resize: 'vertical', lineHeight: 1.5 }}
+                    />
+                    <button
+                      type="button" onClick={() => setExtraSteps(ss => ss.filter((_, a) => a !== i))}
+                      aria-label={t('pasteSteps.remove')}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', fontSize: '1.2rem', lineHeight: 1, padding: '4px 6px' }}
+                    >×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {error && (
+              <p role="alert" style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.5, color: '#B3261E', fontFamily: 'var(--font-body)' }}>{error}</p>
+            )}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => { setGroups(null); setNote('') }} style={ghostBtn}>{t('paste.back')}</button>
+              <button type="button" onClick={() => { setGroups(null); setExtraSteps([]); setNote('') }} style={ghostBtn}>{t('paste.back')}</button>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button type="button" onClick={onClose} style={ghostBtn}>{t('paste.cancel')}</button>
                 <button
-                  type="button" disabled={count === 0} onClick={handleAdd}
-                  style={{ ...primaryBtn, opacity: count ? 1 : 0.5, cursor: count ? 'pointer' : 'default' }}
-                >{t('paste.add', { count })}</button>
+                  type="button" onClick={handleAdd}
+                  style={primaryBtn}
+                >{count && extraStepCount ? t('paste.addToRecipe') : extraStepCount ? t('pasteSteps.add', { count: extraStepCount }) : t('paste.add', { count })}</button>
               </div>
             </div>
           </>

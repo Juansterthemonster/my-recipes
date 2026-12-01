@@ -46,19 +46,21 @@ async function callAI(endpoint, text, timeoutMs) {
   }
 }
 
-/** Ask the server to organise pasted text → [{ label, items: [{ name, amount, optional }] }] */
+const cleanGroups = raw => (raw || []).map(g => ({
+  label: g.label || '',
+  items: (g.items || []).map(it => ({ name: it.name || '', amount: it.amount || '', optional: !!it.optional })),
+})).filter(g => g.items.length)
+
+const cleanSteps = raw => (raw || []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim())
+
+/** Ask the server to organise pasted text → { groups, steps, remaining } */
 export async function parseIngredientsWithAI(text, timeoutMs = 14000) {
   const json = await callAI('/api/parse-ingredients', text, timeoutMs)
-  const groups = (json.groups || []).map(g => ({
-    label: g.label || '',
-    items: (g.items || []).map(it => ({ name: it.name || '', amount: it.amount || '', optional: !!it.optional })),
-  })).filter(g => g.items.length)
-  return { groups, remaining: json.remaining }
+  return { groups: cleanGroups(json.groups), steps: cleanSteps(json.steps), remaining: json.remaining }
 }
 
-/** Ask the server to turn pasted method text into a short list of steps → string[] */
+/** Ask the server to turn pasted method text into steps (and optional ingredient groups) → { steps, groups, remaining } */
 export async function parseStepsWithAI(text, timeoutMs = 14000) {
   const json = await callAI('/api/parse-steps', text, timeoutMs)
-  const steps = (json.steps || []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim())
-  return { steps, remaining: json.remaining }
+  return { steps: cleanSteps(json.steps), groups: cleanGroups(json.groups), remaining: json.remaining }
 }

@@ -16,3 +16,11 @@ same frosted-glass look. **No star/emoji icons, no solid colour fills, no per-sc
 - Use the shared styles from `src/utils/glass.js` — `ON_IMAGE_PILL`, `ON_IMAGE_ROUND`, `onImageHover` — instead of re-writing them.
   (Detail.jsx's `blurBtn` and Browse.jsx's `blurBtn`/`PrepTimePill onPhoto` are the same look.)
 - Reference: the "Use as cover" pill in Detail.jsx.
+
+## Buttons are never disabled
+
+Primary actions (Preview, Add, Save, Submit…) always stay enabled and tappable. If the action can't proceed, run it anyway and
+show a short, specific message next to the button (red `#B3261E`, `role="alert"`, 0.8rem) that says what to do next — e.g.
+"Paste something first, then tap Preview." Clear the message as soon as the user edits the field. While a request is in flight
+keep the button enabled-looking (dim to ~70%, show the spinner label) and ignore repeat taps in the handler instead of using `disabled`.
+iOS: don't use `.disabled(...)` on primary buttons; validate in the action and show an inline error `Text` (see paste sheets).

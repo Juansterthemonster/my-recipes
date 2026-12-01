@@ -107,8 +107,9 @@ function SortablePhoto({ photo, index, onRemove, onMakeCover }) {
   return (
     <div
       ref={setNodeRef} {...attributes} {...listeners}
+      onContextMenu={e => e.preventDefault()}
       style={{
-        position: 'relative', width: 104, height: 104, borderRadius: 10, overflow: 'hidden',
+        position: 'relative', width: '100%', aspectRatio: '1 / 1', borderRadius: 10, overflow: 'hidden',
         transform: CSS.Translate.toString(transform), transition,
         zIndex: isDragging ? 20 : 'auto', cursor: isDragging ? 'grabbing' : 'grab',
         touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
@@ -130,24 +131,26 @@ function SortablePhoto({ photo, index, onRemove, onMakeCover }) {
         </span>
       ) : (
         <button type="button" onClick={() => onMakeCover(photo.key)} aria-label={t('form.makeCover')} title={t('form.makeCover')}
-          onPointerDown={e => e.stopPropagation()}
+          onPointerDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}
           style={{
             position: 'absolute', bottom: 5, left: 5, display: 'flex', alignItems: 'center', gap: 4,
-            background: 'rgba(0,0,0,0.58)', color: '#fff', border: 'none', cursor: 'pointer',
-            fontSize: '0.62rem', fontWeight: 600, padding: '4px 8px', borderRadius: 999, fontFamily: 'var(--font-body)',
+            background: 'rgba(0,0,0,0.62)', color: '#fff', border: 'none', cursor: 'pointer',
+            fontSize: '0.68rem', fontWeight: 600, padding: '7px 11px', borderRadius: 999, fontFamily: 'var(--font-body)',
           }}>
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z"/></svg>
           {t('form.makeCoverShort')}
         </button>
       )}
       <button type="button" onClick={() => onRemove(photo.key)} aria-label={t('form.removePhoto')}
-        onPointerDown={e => e.stopPropagation()}
+        onPointerDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}
         style={{
-          position: 'absolute', top: 5, right: 5, background: 'rgba(0,0,0,0.58)', border: 'none',
-          borderRadius: '50%', width: 24, height: 24, color: '#fff', cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          position: 'absolute', top: 3, right: 3, background: 'transparent', border: 'none', padding: 0,
+          width: 40, height: 40, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        <span style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgba(0,0,0,0.62)', color: '#fff',
+          display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </span>
       </button>
     </div>
   )
@@ -210,7 +213,7 @@ function PhotoGridUpload({ photos, onFilesAdded, onFilesDropped, onRemove, onReo
         <div>
           <DndContext sensors={photoSensors} collisionDetection={closestCenter} onDragEnd={onPhotoDragEnd}>
             <SortableContext items={photos.map(p => p.key)} strategy={rectSortingStrategy}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, maxWidth: 440 }}>
                 {photos.map((p, i) => (
                   <SortablePhoto key={p.key} photo={p} index={i} onRemove={onRemove} onMakeCover={onMakeCover} />
                 ))}
@@ -219,7 +222,7 @@ function PhotoGridUpload({ photos, onFilesAdded, onFilesDropped, onRemove, onReo
                     type="button" onClick={() => fileInputRef.current?.click()}
                     aria-label={t('form.addAnotherPhoto')}
                     style={{
-                      width: 104, height: 104, background: 'var(--cream)', border: '2px dashed var(--border)',
+                      width: '100%', aspectRatio: '1 / 1', background: 'var(--cream)', border: '2px dashed var(--border)',
                       borderRadius: 10, cursor: 'pointer', display: 'flex', flexDirection: 'column',
                       alignItems: 'center', justifyContent: 'center', gap: 4,
                       color: 'var(--text-secondary)', fontFamily: 'var(--font-body)', fontSize: '0.7rem',
@@ -239,7 +242,7 @@ function PhotoGridUpload({ photos, onFilesAdded, onFilesDropped, onRemove, onReo
             </SortableContext>
           </DndContext>
           <p style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', marginTop: 10, fontFamily: 'var(--font-body)' }}>
-            {photos.length}/{MAX_PHOTOS}{photos.length > 1 ? ` · ${t('form.photoHint')}` : ''}
+            {photos.length}/{MAX_PHOTOS}{photos.length > 1 ? ` · ${t(window.matchMedia?.('(pointer: coarse)').matches ? 'form.photoHintTouch' : 'form.photoHint')}` : ''}
           </p>
         </div>
       ) : (

@@ -1,7 +1,7 @@
 export default {
   en: {
     'form.photo': 'Photo', 'form.photos': 'Photos', 'form.cover': 'Cover', 'form.photoAlt': 'Recipe photo {n}',
-    'form.removePhoto': 'Remove photo', 'form.addAnotherPhoto': 'Add another photo', 'form.addPhotos': 'Add photos', 'form.dropPhotos': 'Drop photos here', 'form.makeCover': 'Make this the cover photo', 'form.makeCoverShort': 'Cover', 'form.addMore': 'Add', 'form.photoHint': 'Drag to reorder · the first photo is the cover', 'form.photosFull': 'Maximum photos reached',
+    'form.removePhoto': 'Remove photo', 'form.addAnotherPhoto': 'Add another photo', 'form.addPhotos': 'Add photos', 'form.dropPhotos': 'Drop photos here', 'form.makeCover': 'Make this the cover photo', 'form.makeCoverShort': 'Cover', 'form.addMore': 'Add', 'form.photoHint': 'Drag to reorder · the first photo is the cover', 'form.photoHintTouch': 'Press and hold, then drag to reorder · the first photo is the cover', 'form.photosFull': 'Maximum photos reached',
     'form.serves': 'Serves', 'form.portions': 'Portions', 'form.prepTime': 'Prep time', 'form.handsOn': 'Hands-on cooking',
     'form.totalTime': 'Total time', 'form.startToFinish': 'From start to finish',
     'form.errName': 'Please add a recipe name.', 'form.errPhotos': 'Failed to upload one or more photos{reason}. Please try again.',
@@ -22,7 +22,7 @@ export default {
   },
   fr: {
     'form.photo': 'Photo', 'form.photos': 'Photos', 'form.cover': 'Couverture', 'form.photoAlt': 'Photo de la recette {n}',
-    'form.removePhoto': 'Retirer la photo', 'form.addAnotherPhoto': 'Ajouter une autre photo', 'form.addPhotos': 'Ajouter des photos', 'form.dropPhotos': 'Déposez les photos ici', 'form.makeCover': 'Définir comme photo de couverture', 'form.makeCoverShort': 'Couverture', 'form.addMore': 'Ajouter', 'form.photoHint': 'Glissez pour réordonner · la première photo est la couverture', 'form.photosFull': 'Nombre maximum de photos atteint',
+    'form.removePhoto': 'Retirer la photo', 'form.addAnotherPhoto': 'Ajouter une autre photo', 'form.addPhotos': 'Ajouter des photos', 'form.dropPhotos': 'Déposez les photos ici', 'form.makeCover': 'Définir comme photo de couverture', 'form.makeCoverShort': 'Couverture', 'form.addMore': 'Ajouter', 'form.photoHint': 'Glissez pour réordonner · la première photo est la couverture', 'form.photoHintTouch': 'Appuyez longuement, puis glissez pour réordonner · la première photo est la couverture', 'form.photosFull': 'Nombre maximum de photos atteint',
     'form.serves': 'Portions', 'form.portions': 'Nombre de portions', 'form.prepTime': 'Temps de préparation', 'form.handsOn': 'Travail actif',
     'form.totalTime': 'Temps total', 'form.startToFinish': 'Du début à la fin',
     'form.errName': 'Ajoute un nom de recette.', 'form.errPhotos': "Le téléversement d'une ou de plusieurs photos a échoué{reason}. Réessaie.",
@@ -43,7 +43,7 @@ export default {
   },
   es: {
     'form.photo': 'Foto', 'form.photos': 'Fotos', 'form.cover': 'Portada', 'form.photoAlt': 'Foto de la receta {n}',
-    'form.removePhoto': 'Quitar foto', 'form.addAnotherPhoto': 'Agregar otra foto', 'form.addPhotos': 'Agregar fotos', 'form.dropPhotos': 'Suelta las fotos aquí', 'form.makeCover': 'Usar como foto de portada', 'form.makeCoverShort': 'Portada', 'form.addMore': 'Agregar', 'form.photoHint': 'Arrastra para reordenar · la primera foto es la portada', 'form.photosFull': 'Máximo de fotos alcanzado',
+    'form.removePhoto': 'Quitar foto', 'form.addAnotherPhoto': 'Agregar otra foto', 'form.addPhotos': 'Agregar fotos', 'form.dropPhotos': 'Suelta las fotos aquí', 'form.makeCover': 'Usar como foto de portada', 'form.makeCoverShort': 'Portada', 'form.addMore': 'Agregar', 'form.photoHint': 'Arrastra para reordenar · la primera foto es la portada', 'form.photoHintTouch': 'Mantén pulsado y arrastra para reordenar · la primera foto es la portada', 'form.photosFull': 'Máximo de fotos alcanzado',
     'form.serves': 'Porciones', 'form.portions': 'Número de porciones', 'form.prepTime': 'Tiempo de preparación', 'form.handsOn': 'Cocina activa',
     'form.totalTime': 'Tiempo total', 'form.startToFinish': 'De principio a fin',
     'form.errName': 'Agrega un nombre para la receta.', 'form.errPhotos': 'No se pudieron subir una o más fotos{reason}. Inténtalo de nuevo.',

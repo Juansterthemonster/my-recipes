@@ -1061,3 +1061,8 @@ The cream system navigation bar in Android Chrome (non-edge-to-edge) can't be co
 ## v4.51 — Admin Users table: Last visit (2026-11-24)
 - `supabase_migration_last_visit.sql` (run): `admin_user_stats()` also returns `last_visit` = greatest of `auth.users.last_sign_in_at` and the newest `auth.sessions.updated_at` (moves about hourly while the app is open, so people who stay signed in still show when they last used it; signed-out users fall back to their sign-in time).
 - `AdminDashboard.jsx`: new sortable "Last visit" column after "Signed up" (desktop table, and on the mobile cards as "Last visit …").
+
+### Smart paste (ingredients + instructions)
+- Ingredients: `PasteIngredientsModal` → `api/parse-ingredients.js` (Claude Haiku) with `utils/parseIngredients.js` as the fallback.
+- Instructions: `PasteStepsModal` (link in the Steps card of `RecipeForm`) → `api/parse-steps.js` with `utils/parseSteps.js` as the fallback. Aims for few steps (3–8 typical, never one per sentence); each line becomes one numbered step.
+- Both share one consent (`utils/aiPaste.js`, per device) and one daily allowance (15 AI pastes/user/day, `use_ai_quota`). Any AI failure falls back to the simple splitter.

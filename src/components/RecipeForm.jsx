@@ -9,6 +9,7 @@ import { ON_IMAGE_PILL, ON_IMAGE_ROUND, onImageHover } from '../utils/glass'
 import { uploadToR2 } from '../utils/uploadToR2'
 import { useI18n, tagLabel } from '../i18n'
 import PasteIngredientsModal from './PasteIngredientsModal'
+import PasteStepsModal from './PasteStepsModal'
 
 // Generates a UUID, falling back to a manual v4 implementation when
 // crypto.randomUUID isn't available — it requires a secure context (HTTPS or
@@ -368,6 +369,7 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
   )
   const [ingredientGroups, setIngredientGroups] = useState(() => groupsFromFlat(recipe?.ingredients))
   const [pasteOpen, setPasteOpen] = useState(false)
+  const [pasteStepsOpen, setPasteStepsOpen] = useState(false)
   const [steps, setSteps]     = useState(recipe?.steps?.join('\n') || '')
   const [isPublic, setIsPublic] = useState(recipe?.is_public || false)
   const initialPhotoUrls = recipe?.photos?.length ? recipe.photos : (recipe?.photo_url ? [recipe.photo_url] : [])
@@ -461,6 +463,11 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
   }
   // Merge pasted ingredients: replace an untouched/empty list; otherwise a single
   // unlabeled pasted group joins the last group and labeled groups are appended.
+  // Pasted steps go after whatever is already written — one line per numbered step
+  function addPastedSteps(list) {
+    setSteps(cur => (cur.trim() ? cur.replace(/\s+$/, '') + '\n' : '') + list.join('\n'))
+    setPasteStepsOpen(false)
+  }
   function addPastedIngredients(parsed) {
     setIngredientGroups(gs => {
       const isBlank = gs.every(g => !g.label.trim() && g.items.every(it => !it.name.trim() && !it.amount.trim()))
@@ -926,7 +933,18 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
 
             {/* Steps */}
             <div style={card}>
-              <label style={lbl}>{t('form.steps')}</label>
+              <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:12, marginBottom:10 }}>
+                <label style={{ ...lbl, marginBottom:0 }}>{t('form.steps')}</label>
+                <button type="button" onClick={() => setPasteStepsOpen(true)}
+                  style={{ fontSize:'0.78rem', fontWeight:500, color:'var(--green-primary)', background:'none',
+                    border:'none', cursor:'pointer', fontFamily:'var(--font-body)', padding:0, textDecoration:'underline',
+                    textDecorationStyle:'dotted', textUnderlineOffset:3 }}>
+                  {t('pasteSteps.button')}
+                </button>
+              </div>
+              {pasteStepsOpen && (
+                <PasteStepsModal onAdd={addPastedSteps} onClose={() => setPasteStepsOpen(false)} />
+              )}
               <textarea value={steps} onChange={e => setSteps(e.target.value)} rows={6}
                 placeholder={t('form.stepsPlaceholder')}
                 style={{ ...inp, resize:'none', lineHeight:1.65 }} onFocus={focus} onBlur={blur}

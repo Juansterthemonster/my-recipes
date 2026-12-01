@@ -47,7 +47,7 @@ function Privacy() {
         <li><strong>Cloudflare</strong> — storage and delivery of uploaded photos.</li>
         <li><strong>Vercel</strong> — hosting of the App.</li>
         <li><strong>Google</strong> — optional “Sign in with Google”.</li>
-        <li><strong>Anthropic</strong> — optional AI ingredient organising. Only if you allow it, the ingredient text you paste is sent to Anthropic when you tap Preview, so it can be sorted into amounts and ingredients. We send only that text: not your name, email or other recipes. You can turn this off at any time in Profile &amp; settings, and pasting still works without it. Each account is limited to 15 AI pastes a day.</li>
+        <li><strong>Anthropic</strong> — optional AI organising of pasted ingredients and instructions. Only if you allow it, the text you paste is sent to Anthropic when you tap Preview, so it can be sorted into amounts and ingredients or into clear steps. We send only that text: not your name, email or other recipes. You can turn this off at any time in Profile &amp; settings, and pasting still works without it. Each account is limited to 15 AI pastes a day.</li>
       </ul>
       <p style={p}>These providers may process data in countries other than your own.</p>
 

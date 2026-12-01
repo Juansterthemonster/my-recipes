@@ -39,6 +39,9 @@
     },
     "api/parse-ingredients.js": {
       "maxDuration": 30
+    },
+    "api/parse-steps.js": {
+      "maxDuration": 30
     }
   }
 }

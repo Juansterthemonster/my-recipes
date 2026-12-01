@@ -10,17 +10,17 @@ import { getAiConsent, setAiConsent, parseIngredientsWithAI, AI_DAILY_LIMIT } fr
    [{ label, items: [{ name, amount, optional }] }].
    ───────────────────────────────────────────────────────────────────────────── */
 
-const field = {
+export const field = {
   width: '100%', boxSizing: 'border-box', background: 'var(--surface)',
   border: '1.5px solid var(--border-soft)', borderRadius: 8,
   fontFamily: 'var(--font-body)', fontSize: '0.9rem', color: 'var(--text-primary)',
   padding: '8px 10px', outline: 'none',
 }
-const primaryBtn = {
+export const primaryBtn = {
   background: 'var(--green-primary)', color: 'var(--on-primary)', border: 'none', borderRadius: 'var(--r-full)',
   fontFamily: 'var(--font-body)', fontSize: '0.85rem', fontWeight: 500, padding: '10px 20px', cursor: 'pointer',
 }
-const ghostBtn = {
+export const ghostBtn = {
   background: 'none', color: 'var(--text-secondary)', border: '1.5px solid var(--border-soft)',
   borderRadius: 'var(--r-full)', fontFamily: 'var(--font-body)', fontSize: '0.85rem',
   fontWeight: 500, padding: '10px 20px', cursor: 'pointer',

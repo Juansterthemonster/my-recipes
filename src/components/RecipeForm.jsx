@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import { DndContext, closestCenter, pointerWithin, rectIntersection, PointerSensor, KeyboardSensor, useSensor, useSensors, useDroppable } from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates, arrayMove } from '@dnd-kit/sortable'
+import { DndContext, closestCenter, pointerWithin, rectIntersection, PointerSensor, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, useDroppable } from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { supabase } from '../supabase'
 import { toMins, fromMins } from './TimePicker'
@@ -99,9 +99,72 @@ function GroupDropList({ id, children }) {
   return <div ref={setNodeRef} style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 34 }}>{children}</div>
 }
 
-/* ─── PHOTO UPLOAD CARD ─────────────────────────────────────────────────────── */
-function PhotoGridUpload({ photos, onFilesAdded, onFilesDropped, onRemove, fileInputRef }) {
+/* One photo tile: drag anywhere on it to reorder; star button makes it the cover. */
+function SortablePhoto({ photo, index, onRemove, onMakeCover }) {
   const { t } = useI18n()
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: photo.key })
+  const isCover = index === 0
+  return (
+    <div
+      ref={setNodeRef} {...attributes} {...listeners}
+      style={{
+        position: 'relative', width: 104, height: 104, borderRadius: 10, overflow: 'hidden',
+        transform: CSS.Translate.toString(transform), transition,
+        zIndex: isDragging ? 20 : 'auto', cursor: isDragging ? 'grabbing' : 'grab',
+        touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
+        boxShadow: isDragging ? '0 10px 24px rgba(6,30,39,0.35)' : 'none',
+        outline: isCover ? '2px solid var(--green-primary)' : '1px solid var(--border-soft)',
+        outlineOffset: isCover ? 1 : 0, opacity: isDragging ? 0.92 : 1,
+      }}
+    >
+      <img src={photo.preview} alt={t('form.photoAlt', { n: index + 1 })} draggable={false}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }} />
+      {isCover ? (
+        <span style={{
+          position: 'absolute', bottom: 5, left: 5, display: 'flex', alignItems: 'center', gap: 4,
+          background: 'var(--green-primary)', color: '#fff', fontSize: '0.62rem', fontWeight: 600,
+          letterSpacing: '0.04em', textTransform: 'uppercase', padding: '3px 7px', borderRadius: 999,
+        }}>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z"/></svg>
+          {t('form.cover')}
+        </span>
+      ) : (
+        <button type="button" onClick={() => onMakeCover(photo.key)} aria-label={t('form.makeCover')} title={t('form.makeCover')}
+          onPointerDown={e => e.stopPropagation()}
+          style={{
+            position: 'absolute', bottom: 5, left: 5, display: 'flex', alignItems: 'center', gap: 4,
+            background: 'rgba(0,0,0,0.58)', color: '#fff', border: 'none', cursor: 'pointer',
+            fontSize: '0.62rem', fontWeight: 600, padding: '4px 8px', borderRadius: 999, fontFamily: 'var(--font-body)',
+          }}>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z"/></svg>
+          {t('form.makeCoverShort')}
+        </button>
+      )}
+      <button type="button" onClick={() => onRemove(photo.key)} aria-label={t('form.removePhoto')}
+        onPointerDown={e => e.stopPropagation()}
+        style={{
+          position: 'absolute', top: 5, right: 5, background: 'rgba(0,0,0,0.58)', border: 'none',
+          borderRadius: '50%', width: 24, height: 24, color: '#fff', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
+  )
+}
+
+/* ─── PHOTO UPLOAD CARD ─────────────────────────────────────────────────────── */
+function PhotoGridUpload({ photos, onFilesAdded, onFilesDropped, onRemove, onReorder, onMakeCover, fileInputRef }) {
+  const { t } = useI18n()
+  const photoSensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  function onPhotoDragEnd({ active, over }) {
+    if (!over || active.id === over.id) return
+    onReorder(active.id, over.id)
+  }
   // Desktop: drag image files from a folder onto this card. Only reacts to real files, so
   // dragging text or ingredient lines never lights it up.
   const [dragging, setDragging] = useState(false)
@@ -145,70 +208,38 @@ function PhotoGridUpload({ photos, onFilesAdded, onFilesDropped, onRemove, fileI
 
       {photos.length > 0 ? (
         <div>
-          <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }} className="pill-row">
-            {photos.map((p, i) => (
-              <div key={p.key} style={{ position: 'relative', flex: '0 0 92px', borderRadius: 8, overflow: 'hidden' }}>
-                <img
-                  src={p.preview} alt={t('form.photoAlt', { n: i + 1 })}
-                  style={{ width: 92, height: 92, objectFit: 'cover', display: 'block' }}
-                />
-                {i === 0 && (
-                  <span style={{
-                    position: 'absolute', bottom: 4, left: 4,
-                    background: 'rgba(0,0,0,0.55)', color: '#fff',
-                    fontSize: '0.6rem', fontWeight: 600, letterSpacing: '0.04em',
-                    textTransform: 'uppercase', padding: '2px 6px', borderRadius: 4,
-                  }}>{t('form.cover')}</span>
+          <DndContext sensors={photoSensors} collisionDetection={closestCenter} onDragEnd={onPhotoDragEnd}>
+            <SortableContext items={photos.map(p => p.key)} strategy={rectSortingStrategy}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                {photos.map((p, i) => (
+                  <SortablePhoto key={p.key} photo={p} index={i} onRemove={onRemove} onMakeCover={onMakeCover} />
+                ))}
+                {photos.length < MAX_PHOTOS && (
+                  <button
+                    type="button" onClick={() => fileInputRef.current?.click()}
+                    aria-label={t('form.addAnotherPhoto')}
+                    style={{
+                      width: 104, height: 104, background: 'var(--cream)', border: '2px dashed var(--border)',
+                      borderRadius: 10, cursor: 'pointer', display: 'flex', flexDirection: 'column',
+                      alignItems: 'center', justifyContent: 'center', gap: 4,
+                      color: 'var(--text-secondary)', fontFamily: 'var(--font-body)', fontSize: '0.7rem',
+                      transition: 'border-color 150ms, color 150ms',
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--green-primary)'; e.currentTarget.style.color = 'var(--green-primary)' }}
+                    onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-secondary)' }}
+                  >
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    {t('form.addMore')}
+                  </button>
                 )}
-                <button
-                  type="button" onClick={() => onRemove(p.key)}
-                  aria-label={t('form.removePhoto')}
-                  style={{
-                    position: 'absolute', top: 4, right: 4,
-                    background: 'rgba(0,0,0,0.55)', border: 'none',
-                    borderRadius: '50%', width: 24, height: 24,
-                    color: '#fff', cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    transition: 'background 150ms',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'rgba(0,0,0,0.75)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'rgba(0,0,0,0.55)'}
-                >
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" strokeWidth="2.5"
-                    strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    <path d="M10 11v6" />
-                    <path d="M14 11v6" />
-                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                  </svg>
-                </button>
               </div>
-            ))}
-            {photos.length < MAX_PHOTOS && (
-              <button
-                type="button" onClick={() => fileInputRef.current?.click()}
-                aria-label={t('form.addAnotherPhoto')}
-                style={{
-                  flex: '0 0 92px', height: 92,
-                  background: 'var(--cream)', border: '2px dashed var(--border)',
-                  borderRadius: 8, cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  color: 'var(--text-secondary)', transition: 'border-color 150ms, color 150ms',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--green-primary)'; e.currentTarget.style.color = 'var(--green-primary)' }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-secondary)' }}
-              >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-              </button>
-            )}
-          </div>
-          <p style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', marginTop: 6, fontFamily: 'var(--font-body)' }}>
-            {photos.length}/{MAX_PHOTOS} photos{photos.length > 1 ? ' — the first is used as the cover' : ''}
+            </SortableContext>
+          </DndContext>
+          <p style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', marginTop: 10, fontFamily: 'var(--font-body)' }}>
+            {photos.length}/{MAX_PHOTOS}{photos.length > 1 ? ` · ${t('form.photoHint')}` : ''}
           </p>
         </div>
       ) : (
@@ -391,6 +422,18 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
+  function reorderPhotos(fromKey, toKey) {
+    setPhotos(p => {
+      const from = p.findIndex(x => x.key === fromKey), to = p.findIndex(x => x.key === toKey)
+      return from < 0 || to < 0 ? p : arrayMove(p, from, to)
+    })
+  }
+  function makeCover(key) {
+    setPhotos(p => {
+      const i = p.findIndex(x => x.key === key)
+      return i <= 0 ? p : [p[i], ...p.slice(0, i), ...p.slice(i + 1)]
+    })
+  }
   function removePhotoAt(key) {
     setPhotos(p => p.filter(ph => ph.key !== key))
   }
@@ -685,6 +728,8 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
                 onFilesAdded={handlePhotosAdded}
                 onFilesDropped={addPhotoFiles}
                 onRemove={removePhotoAt}
+                onReorder={reorderPhotos}
+                onMakeCover={makeCover}
                 fileInputRef={fileInputRef}
               />
             </div>

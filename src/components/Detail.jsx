@@ -805,11 +805,34 @@ export default function Detail({
 
   const triggerAddPhotos = () => { if (!uploading) photoInputRef.current?.click() }
 
-  async function handlePhotoUpload(e) {
+  function handlePhotoUpload(e) {
     const picked = Array.from(e.target.files || [])
+    const done = () => { try { e.target.value = '' } catch { /* ignore */ } }
+    return uploadPhotoFiles(picked).finally(done)
+  }
+
+  // Desktop: drag image files from a folder onto the photo area (works with and without existing photos)
+  const [dropping, setDropping] = useState(false)
+  const dropDepth = useRef(0)
+  const dragHasFiles = e => Array.from(e.dataTransfer?.types || []).includes('Files')
+  const canDropPhotos = isOwner && !readOnly
+  const dropFull = photos.length >= MAX_PHOTOS
+  const photoDropProps = canDropPhotos ? {
+    onDragEnter: e => { if (!dragHasFiles(e)) return; e.preventDefault(); dropDepth.current++; setDropping(true) },
+    onDragOver: e => { if (!dragHasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = (dropFull || uploading) ? 'none' : 'copy' },
+    onDragLeave: e => { if (!dragHasFiles(e)) return; dropDepth.current = Math.max(0, dropDepth.current - 1); if (!dropDepth.current) setDropping(false) },
+    onDrop: e => {
+      if (!dragHasFiles(e)) return
+      e.preventDefault(); dropDepth.current = 0; setDropping(false)
+      const imgs = Array.from(e.dataTransfer.files || []).filter(f => /^image\//.test(f.type))
+      if (imgs.length && !dropFull && !uploading) uploadPhotoFiles(imgs)
+    },
+  } : {}
+
+  async function uploadPhotoFiles(picked) {
     if (!picked.length) return
     const room = MAX_PHOTOS - photos.length
-    if (room <= 0) { e.target.value = ''; return }
+    if (room <= 0) return
     setUploading(true)
     // Copy into memory now — picker handles on Android can expire mid-upload
     const files = await Promise.all(picked.slice(0, room).map(snapshotFile))
@@ -1254,7 +1277,15 @@ export default function Detail({
 
         {/* Desktop: a very subtle well behind the photos, so the room for more photos is faintly visible
             when there are only one or two (instead of blank space). */}
-        <div className={`lg:col-start-2 lg:row-start-1 min-w-0${photos.length > 0 ? ' lg:bg-[var(--neutral-bg-2)] lg:rounded-[var(--r-lg)] lg:py-2 lg:overflow-hidden' : ''}`}>
+        <div {...photoDropProps} style={{ position: 'relative' }} className={`lg:col-start-2 lg:row-start-1 min-w-0${photos.length > 0 ? ' lg:bg-[var(--neutral-bg-2)] lg:rounded-[var(--r-lg)] lg:py-2 lg:overflow-hidden' : ''}`}>
+        {dropping && (
+          <div style={{
+            position: 'absolute', inset: 0, zIndex: 30, pointerEvents: 'none', borderRadius: 'var(--r-lg)',
+            background: 'rgba(12,61,78,0.55)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)',
+            border: '2px dashed #fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            color: '#fff', fontFamily: 'var(--font-body)', fontSize: '0.95rem', fontWeight: 500,
+          }}>{dropFull ? t('detail.photosFull') : t('detail.dropPhotos')}</div>
+        )}
         {photos.length > 0 ? (
           /* Photo(s) present — heart sits top-right over the image (blur style).
              A swipeable carousel with dot indicators renders only when there is

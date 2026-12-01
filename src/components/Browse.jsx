@@ -318,6 +318,7 @@ function SearchBar({ search, onSearch, filtersOpen, onToggleFilters, hasActiveFi
 /* ─── FILTER CONSTANTS ──────────────────────────────────────────────────────── */
 const DIETARY_FILTERS   = ['Vegetarian', 'Vegan', 'Pescatarian', 'Gluten free', 'Keto']
 const MEAL_TYPE_FILTERS = ['Breakfast', 'Lunch', 'Dinner', 'Dessert', 'Snack', 'Side', 'Sauce']
+const VISIBILITY_FILTERS = ['Public', 'Private']
 const TIME_FILTERS      = [
   { label: 'Under 15 mins', tkey: 'filter.time.15', maxMins: 15 },
   { label: 'Under 30 mins', tkey: 'filter.time.30', maxMins: 30 },
@@ -364,7 +365,7 @@ function PillGroup({ label, options, active, onToggle, renderLabel = o => o }) {
   )
 }
 
-function FilterBar({ activeDietary, activeMealTypes, activeTime, onToggleDietary, onToggleMealType, onToggleTime }) {
+function FilterBar({ activeDietary, activeMealTypes, activeTime, onToggleDietary, onToggleMealType, onToggleTime, visibility }) {
   const { t } = useI18n()
   return (
     <div
@@ -376,6 +377,15 @@ function FilterBar({ activeDietary, activeMealTypes, activeTime, onToggleDietary
         px-5 pt-1 pb-2
       "
     >
+      {visibility && (
+        <PillGroup
+          label={t('filter.visibility')}
+          options={VISIBILITY_FILTERS}
+          renderLabel={o => `${t(o === 'Public' ? 'filter.public' : 'filter.private')} (${o === 'Public' ? visibility.publicCount : visibility.privateCount})`}
+          active={visibility.active}
+          onToggle={visibility.onToggle}
+        />
+      )}
       <PillGroup
         label={t('filter.dietary')}
         options={DIETARY_FILTERS}
@@ -593,9 +603,18 @@ const blurBtn = {
   transition: 'background 150ms, color 150ms',
 }
 
+function LockIcon() {
+  return (
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  )
+}
+
 /* ─── MY RECIPE CARD ───────────────────────────────────────────────────────── */
 function MyRecipeCard({ recipe, onClick, onToggleFavourite }) {
   const { t } = useI18n()
+  const isPrivate = recipe.is_public === false
   const { nameRef, blockRef, overlay } = useTitleOverlay(OVERLAY_IMAGE, recipe.photo_url)
   const hasPhoto = !!recipe.photo_url
   const mealTypeLabel = recipe.meal_type
@@ -643,12 +662,20 @@ function MyRecipeCard({ recipe, onClick, onToggleFavourite }) {
           )}
           <div ref={nameRef} style={{
             fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 400,
-            color: '#fff', lineHeight: 1.25, marginBottom: (dietaryLabel || recipe.is_public) ? 5 : 0,
+            color: '#fff', lineHeight: 1.25, marginBottom: (dietaryLabel || recipe.is_public || isPrivate) ? 5 : 0,
             display: '-webkit-box', WebkitLineClamp: 3,
             WebkitBoxOrient: 'vertical', overflow: 'hidden',
           }}>{recipe.name}</div>
-          {(dietaryLabel || recipe.is_public) && (
+          {(dietaryLabel || recipe.is_public || isPrivate) && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              {isPrivate && (
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 4,
+                  fontSize: '0.72rem', fontWeight: 600, fontFamily: 'var(--font-body)',
+                  background: 'rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.9)',
+                  borderRadius: 999, padding: '2px 8px', backdropFilter: 'blur(4px)',
+                }}><LockIcon />{t('card.private')}</span>
+              )}
               {recipe.is_public && (
                 <span style={{
                   fontSize: '0.72rem', fontWeight: 600, fontFamily: 'var(--font-body)',
@@ -710,12 +737,20 @@ function MyRecipeCard({ recipe, onClick, onToggleFavourite }) {
         )}
         <div style={{
           fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 400,
-          color: 'var(--text-primary)', lineHeight: 1.25, marginBottom: (dietaryLabel || recipe.is_public) ? 5 : 0,
+          color: 'var(--text-primary)', lineHeight: 1.25, marginBottom: (dietaryLabel || recipe.is_public || isPrivate) ? 5 : 0,
           display: '-webkit-box', WebkitLineClamp: 3,
           WebkitBoxOrient: 'vertical', overflow: 'hidden',
         }}>{recipe.name}</div>
-        {(dietaryLabel || recipe.is_public) && (
+        {(dietaryLabel || recipe.is_public || isPrivate) && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {isPrivate && (
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: 4,
+                fontSize: '0.72rem', fontWeight: 600, fontFamily: 'var(--font-body)',
+                background: 'var(--ink-08)', color: 'var(--text-secondary)',
+                borderRadius: 999, padding: '2px 8px',
+              }}><LockIcon />{t('card.private')}</span>
+            )}
             {recipe.is_public && (
               <span style={{
                 fontSize: '0.72rem', fontWeight: 600, fontFamily: 'var(--font-body)',
@@ -1344,6 +1379,7 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
   const [activeDietary,   setActiveDietary]   = useState([])
   const [activeMealTypes, setActiveMealTypes] = useState([])
   const [activeTime,      setActiveTime]      = useState([])
+  const [activeVisibility, setActiveVisibility] = useState([])   // 'Public' | 'Private' — your own recipes only
   // When this user last opened Explore (profiles.explore_seen_at). undefined = not loaded /
   // column missing (feature stays off, never breaks the page); number = ms timestamp.
   const [exploreSeenAt, setExploreSeenAt] = useState(undefined)
@@ -1364,6 +1400,11 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
   }
 
   function matchesFilters(recipe) {
+    // Visibility — applies to your own recipes only (other people's recipes are public by definition)
+    if (activeVisibility.length > 0 && uid && recipe.user_id === uid) {
+      const key = recipe.is_public ? 'Public' : 'Private'
+      if (!activeVisibility.includes(key)) return false
+    }
     // Dietary — AND: recipe must carry every selected dietary tag
     if (activeDietary.length > 0) {
       const tags = Array.isArray(recipe.dietary) ? recipe.dietary : []
@@ -1715,7 +1756,9 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
     ro.observe(el)
     return () => { ro.disconnect(); page.style.minHeight = '' }
   }, [isPhone])
-  const keepSearchOpen = !!search || filtersOpen || activeDietary.length > 0 || activeMealTypes.length > 0 || activeTime.length > 0
+  const showVisibilityFilter = !!uid && (activeTab === 'mine' || activeTab === 'favourites')
+  const visibilityActive = showVisibilityFilter && activeVisibility.length > 0
+  const keepSearchOpen = !!search || filtersOpen || activeDietary.length > 0 || activeMealTypes.length > 0 || activeTime.length > 0 || visibilityActive
   const keepOpenRef = useRef(keepSearchOpen)
   keepOpenRef.current = keepSearchOpen
 
@@ -1796,7 +1839,7 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
           search={search} onSearch={setSearch}
           filtersOpen={filtersOpen}
           onToggleFilters={() => setFiltersOpen(o => !o)}
-          hasActiveFilters={activeDietary.length > 0 || activeMealTypes.length > 0 || activeTime.length > 0}
+          hasActiveFilters={activeDietary.length > 0 || activeMealTypes.length > 0 || activeTime.length > 0 || visibilityActive}
           sort={sortProps}
         />
       </div>
@@ -1805,6 +1848,11 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
           activeDietary={activeDietary}   onToggleDietary={makeToggle(setActiveDietary)}
           activeMealTypes={activeMealTypes} onToggleMealType={makeToggle(setActiveMealTypes)}
           activeTime={activeTime}           onToggleTime={makeToggle(setActiveTime)}
+          visibility={showVisibilityFilter ? {
+            active: activeVisibility, onToggle: makeToggle(setActiveVisibility),
+            publicCount: myRecipes.filter(r => r.is_public).length,
+            privateCount: myRecipes.filter(r => !r.is_public).length,
+          } : null}
         />
       )}
       {/* Desktop/tablet: tab row under the top bar. Phones: bottom tab bar + floating Add (thumb-friendly). */}

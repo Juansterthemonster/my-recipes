@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { supabase } from '../supabase'
 import { toMins, fromMins } from './TimePicker'
 import { compressImage, snapshotFile } from '../utils/compressImage'
+import { ON_IMAGE_PILL, ON_IMAGE_ROUND, onImageHover } from '../utils/glass'
 import { uploadToR2 } from '../utils/uploadToR2'
 import { useI18n, tagLabel } from '../i18n'
 import PasteIngredientsModal from './PasteIngredientsModal'
@@ -121,36 +122,21 @@ function SortablePhoto({ photo, index, onRemove, onMakeCover }) {
       <img src={photo.preview} alt={t('form.photoAlt', { n: index + 1 })} draggable={false}
         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }} />
       {isCover ? (
-        <span style={{
-          position: 'absolute', bottom: 5, left: 5, display: 'flex', alignItems: 'center', gap: 4,
-          background: 'var(--green-primary)', color: '#fff', fontSize: '0.62rem', fontWeight: 600,
-          letterSpacing: '0.04em', textTransform: 'uppercase', padding: '3px 7px', borderRadius: 999,
-        }}>
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z"/></svg>
+        <span style={{ ...ON_IMAGE_PILL, position: 'absolute', left: 6, bottom: 6, padding: '8px 12px', fontSize: '0.72rem', cursor: 'default', background: 'rgba(0,0,0,0.4)' }}>
           {t('form.cover')}
         </span>
       ) : (
-        <button type="button" onClick={() => onMakeCover(photo.key)} aria-label={t('form.makeCover')} title={t('form.makeCover')}
+        <button type="button" onClick={() => onMakeCover(photo.key)}
           onPointerDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}
-          style={{
-            position: 'absolute', bottom: 5, left: 5, display: 'flex', alignItems: 'center', gap: 4,
-            background: 'rgba(0,0,0,0.62)', color: '#fff', border: 'none', cursor: 'pointer',
-            fontSize: '0.68rem', fontWeight: 600, padding: '7px 11px', borderRadius: 999, fontFamily: 'var(--font-body)',
-          }}>
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z"/></svg>
+          style={{ ...ON_IMAGE_PILL, position: 'absolute', left: 6, bottom: 6, padding: '8px 12px', fontSize: '0.72rem' }}
+          {...onImageHover}>
           {t('form.makeCoverShort')}
         </button>
       )}
       <button type="button" onClick={() => onRemove(photo.key)} aria-label={t('form.removePhoto')}
         onPointerDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}
-        style={{
-          position: 'absolute', top: 3, right: 3, background: 'transparent', border: 'none', padding: 0,
-          width: 40, height: 40, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-        <span style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgba(0,0,0,0.62)', color: '#fff',
-          display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
-        </span>
+        style={{ ...ON_IMAGE_ROUND, position: 'absolute', top: 6, right: 6 }} {...onImageHover}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
       </button>
     </div>
   )
@@ -213,7 +199,7 @@ function PhotoGridUpload({ photos, onFilesAdded, onFilesDropped, onRemove, onReo
         <div>
           <DndContext sensors={photoSensors} collisionDetection={closestCenter} onDragEnd={onPhotoDragEnd}>
             <SortableContext items={photos.map(p => p.key)} strategy={rectSortingStrategy}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, maxWidth: 440 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(136px, 1fr))', gap: 10, maxWidth: 460 }}>
                 {photos.map((p, i) => (
                   <SortablePhoto key={p.key} photo={p} index={i} onRemove={onRemove} onMakeCover={onMakeCover} />
                 ))}

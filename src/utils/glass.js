@@ -16,3 +16,23 @@ export const FROST_FILL = {
 }
 export const FROST_EDGE = 'var(--frost-edge)'
 export const FROST_DIM = 'var(--frost-dim)'
+
+// Buttons that sit ON TOP OF PHOTOS ("Use as cover", heart, remove ×). See docs/design/DESIGN.md → "CTAs on images".
+// Spread it, then add position/offsets. Pill = text buttons, round = icon-only. Hover: ON_IMAGE_HOVER.
+export const ON_IMAGE_BTN = {
+  background: 'rgba(0,0,0,0.24)',
+  backdropFilter: 'blur(12px)',
+  WebkitBackdropFilter: 'blur(12px)',
+  border: 'none', cursor: 'pointer', color: '#fff',
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+  transition: 'background 150ms, color 150ms',
+}
+export const ON_IMAGE_PILL = {
+  ...ON_IMAGE_BTN, gap: 6, padding: '9px 14px', borderRadius: 'var(--r-full)',
+  fontFamily: 'var(--font-body)', fontSize: '0.78rem', fontWeight: 500, lineHeight: 1,
+}
+export const ON_IMAGE_ROUND = { ...ON_IMAGE_BTN, width: 32, height: 32, borderRadius: '50%', padding: 0 }
+export const onImageHover = {
+  onMouseEnter: e => { e.currentTarget.style.background = 'rgba(0,0,0,0.42)' },
+  onMouseLeave: e => { e.currentTarget.style.background = 'rgba(0,0,0,0.24)' },
+}

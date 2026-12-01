@@ -76,7 +76,7 @@ my-recipes/
 
 ## Design system (source of truth: index.css)
 
-See `docs/design/STYLEGUIDE_v2.md` for the complete visual reference. Quick token lookup:
+See `docs/design/STYLEGUIDE_v2.md` for the complete visual reference, and **`docs/design/DESIGN.md` for standing design rules — read it before building any UI. In particular: every CTA on top of a photo uses the frosted-glass style (`ON_IMAGE_PILL` / `ON_IMAGE_ROUND` in `src/utils/glass.js`), never stars or solid fills.** Quick token lookup:
 
 ### Colours
 | Token | Hex | Role |

@@ -34,7 +34,6 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
   const [askConsent, setAskConsent] = useState(false)
   const [busy, setBusy]             = useState(false)
   const [note, setNote]             = useState('')   // '' | 'ai' | 'limit' | 'error'  (shown in step 2)
-  const [why, setWhy]               = useState('')   // short technical reason when AI wasn't used
 
   const count = groups ? groups.reduce((n, g) => n + g.items.length, 0) : 0
 
@@ -65,7 +64,6 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
     } catch (e) {
       setBusy(false)
       console.warn('Smart paste fell back to the simple split:', e.code || e.message, e.detail || '')
-      setWhy([e.code || e.message, e.detail].filter(Boolean).join(' — ').slice(0, 220))
       basicParse(e.code === 'limit' ? 'limit' : 'error')
     }
   }
@@ -156,7 +154,7 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
                 color: note === 'ai' ? 'var(--text-secondary)' : 'var(--text-primary)',
                 background: note === 'ai' ? 'transparent' : 'var(--green-tint)', borderRadius: 8,
                 padding: note === 'ai' ? 0 : '8px 12px',
-              }}>{t(`paste.note.${note}`, { limit: AI_DAILY_LIMIT })}{note === 'error' && why ? <span style={{ display: 'block', marginTop: 4, fontSize: '0.72rem', color: 'var(--text-tertiary)', wordBreak: 'break-word' }}>{why}</span> : null}</p>
+              }}>{t(`paste.note.${note}`, { limit: AI_DAILY_LIMIT })}</p>
             )}
 
             {count === 0 && (
@@ -208,7 +206,7 @@ export default function PasteIngredientsModal({ onAdd, onClose }) {
             ))}
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => { setGroups(null); setNote(''); setWhy('') }} style={ghostBtn}>{t('paste.back')}</button>
+              <button type="button" onClick={() => { setGroups(null); setNote('') }} style={ghostBtn}>{t('paste.back')}</button>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button type="button" onClick={onClose} style={ghostBtn}>{t('paste.cancel')}</button>
                 <button

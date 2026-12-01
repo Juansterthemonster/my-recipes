@@ -1,4 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
+import { DndContext, closestCenter, pointerWithin, rectIntersection, PointerSensor, KeyboardSensor, useSensor, useSensors, useDroppable } from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates, arrayMove } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { supabase } from '../supabase'
 import { toMins, fromMins } from './TimePicker'
 import { compressImage, snapshotFile } from '../utils/compressImage'
@@ -21,6 +24,11 @@ function newId() {
   })
 }
 
+// One ingredient row. `id` only exists in the form (so a row can be dragged); it is never saved.
+function newItem(fields = {}) {
+  return { id: newId(), name: '', amount: '', optional: false, ...fields }
+}
+
 // Must match the MAX_PHOTOS check in Detail.jsx's handlePhotoUpload — same
 // cap, enforced on both places a photo can be added to a recipe.
 const MAX_PHOTOS = 6
@@ -32,7 +40,7 @@ const MAX_PHOTOS = 6
 // back into exactly one unlabeled group — identical to the pre-groups UI.
 function groupsFromFlat(flat) {
   if (!flat?.length) {
-    return [{ id: newId(), label: '', items: [{ name: '', amount: '', optional: false }] }]
+    return [{ id: newId(), label: '', items: [newItem()] }]
   }
   const groups = []
   const byLabel = new Map()
@@ -44,9 +52,51 @@ function groupsFromFlat(flat) {
       byLabel.set(label, g)
       groups.push(g)
     }
-    g.items.push({ name: item.name, amount: item.amount, optional: item.optional || false })
+    g.items.push(newItem({ name: item.name, amount: item.amount, optional: item.optional || false }))
   }
   return groups
+}
+
+/* ─── DRAGGABLE INGREDIENT ROW ─────────────────────────────────────────────────
+   Wraps one row; children(handle) renders the row with the drag handle where it belongs.
+   Mouse, touch and keyboard (focus the handle, Space to pick up, arrows to move, Space to drop). */
+function SortableIngredient({ id, children }) {
+  const { t } = useI18n()
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
+  const handle = (
+    <button
+      type="button" ref={setActivatorNodeRef} {...attributes} {...listeners}
+      aria-label={t('form.dragIngredient')} title={t('form.dragIngredient')}
+      style={{
+        width: 20, height: 34, padding: 0, background: 'none', border: 'none',
+        cursor: isDragging ? 'grabbing' : 'grab', touchAction: 'none',
+        color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}
+    >
+      <svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor" aria-hidden="true">
+        <circle cx="3" cy="3" r="1.6" /><circle cx="9" cy="3" r="1.6" />
+        <circle cx="3" cy="9" r="1.6" /><circle cx="9" cy="9" r="1.6" />
+        <circle cx="3" cy="15" r="1.6" /><circle cx="9" cy="15" r="1.6" />
+      </svg>
+    </button>
+  )
+  return (
+    <div ref={setNodeRef} style={{
+      transform: CSS.Translate.toString(transform), transition,
+      position: 'relative', zIndex: isDragging ? 2 : 'auto',
+      opacity: isDragging ? 0.85 : 1,
+      background: isDragging ? 'var(--surface)' : 'transparent',
+      borderRadius: 10, boxShadow: isDragging ? '0 8px 24px rgba(6,30,39,0.18)' : 'none',
+    }}>
+      {children(handle)}
+    </div>
+  )
+}
+
+// A group's list of rows; also a drop target so a row can land at the end of (or in) any group.
+function GroupDropList({ id, children }) {
+  const { setNodeRef } = useDroppable({ id })
+  return <div ref={setNodeRef} style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 34 }}>{children}</div>
 }
 
 /* ─── PHOTO UPLOAD CARD ─────────────────────────────────────────────────────── */
@@ -333,7 +383,7 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
     pendingFocusRef.current = `${gi}:${ingredientGroups[gi].items.length}`  // key the new row will get
     setIngredientGroups(gs => {
       const next = [...gs]
-      next[gi] = { ...next[gi], items: [...next[gi].items, { name:'', amount:'', optional:false }] }
+      next[gi] = { ...next[gi], items: [...next[gi].items, newItem()] }
       return next
     })
   }
@@ -357,13 +407,13 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
   function addPastedIngredients(parsed) {
     setIngredientGroups(gs => {
       const isBlank = gs.every(g => !g.label.trim() && g.items.every(it => !it.name.trim() && !it.amount.trim()))
-      const toGroup = g => ({ id: newId(), label: g.label, items: g.items })
+      const toGroup = g => ({ id: newId(), label: g.label, items: g.items.map(it => newItem(it)) })
       if (isBlank) return parsed.map(toGroup)
       if (parsed.length === 1 && !parsed[0].label) {
         const next = [...gs]
         const last = next.length - 1
         const kept = next[last].items.filter(it => it.name.trim() || it.amount.trim())
-        next[last] = { ...next[last], items: [...kept, ...parsed[0].items] }
+        next[last] = { ...next[last], items: [...kept, ...parsed[0].items.map(it => newItem(it))] }
         return next
       }
       return [...gs, ...parsed.map(toGroup)]
@@ -371,10 +421,77 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
     setPasteOpen(false)
   }
   function addGroup() {
-    setIngredientGroups(gs => [...gs, { id: newId(), label: '', items: [{ name:'', amount:'', optional:false }] }])
+    setIngredientGroups(gs => [...gs, { id: newId(), label: '', items: [newItem()] }])
   }
   function removeGroup(gi) {
     setIngredientGroups(gs => gs.length > 1 ? gs.filter((_, idx) => idx !== gi) : gs)
+  }
+
+  /* ── Drag to reorder ingredient rows (within a group or into another group) ──
+     Rows are dragged by their handle only, so scrolling and typing work as usual on phones.
+     A group's list is also a drop target (id "group:<id>"), so a row can be dropped at its end. */
+  const dragSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const groupIndexOf = (gs, id) => {
+    const key = String(id)
+    if (key.startsWith('group:')) return gs.findIndex(g => `group:${g.id}` === key)
+    return gs.findIndex(g => g.items.some(it => it.id === key))
+  }
+  // Which row (or group) is the dragged row over? Prefer a row: when the pointer is over a group's
+  // list but between rows, pick that group's nearest row, so rows can be dropped between others.
+  function ingredientCollision(args) {
+    const pointerHits = pointerWithin(args)
+    const hits = pointerHits.length ? pointerHits : rectIntersection(args)
+    const first = hits[0]?.id
+    if (first != null && String(first).startsWith('group:')) {
+      const group = ingredientGroups.find(g => `group:${g.id}` === String(first))
+      const rowIds = new Set((group?.items || []).map(it => it.id))
+      if (rowIds.size) {
+        const nearest = closestCenter({ ...args, droppableContainers: args.droppableContainers.filter(c => rowIds.has(c.id)) })
+        if (nearest.length) return nearest
+      }
+      return hits
+    }
+    return hits.length ? hits : closestCenter(args)
+  }
+  // Hovering over another group: move the row there right away, so the list makes room for it.
+  function handleDragOver({ active, over }) {
+    if (!over) return
+    setIngredientGroups(gs => {
+      const from = groupIndexOf(gs, active.id), to = groupIndexOf(gs, over.id)
+      if (from < 0 || to < 0 || from === to) return gs
+      const item = gs[from].items.find(it => it.id === active.id)
+      const targetItems = gs[to].items
+      const overIdx = targetItems.findIndex(it => it.id === over.id)
+      const at = overIdx < 0 ? targetItems.length : overIdx
+      const next = [...gs]
+      next[from] = { ...gs[from], items: gs[from].items.filter(it => it.id !== active.id) }
+      next[to] = { ...gs[to], items: [...targetItems.slice(0, at), item, ...targetItems.slice(at)] }
+      return next
+    })
+  }
+  function handleDragEnd({ active, over }) {
+    setIngredientGroups(gs => {
+      let next = gs
+      if (over) {
+        const gi = groupIndexOf(gs, active.id)
+        if (gi >= 0 && gi === groupIndexOf(gs, over.id)) {
+          const items = gs[gi].items
+          const from = items.findIndex(it => it.id === active.id)
+          const to = items.findIndex(it => it.id === over.id)
+          if (from >= 0 && to >= 0 && from !== to) {
+            next = [...gs]
+            next[gi] = { ...gs[gi], items: arrayMove(items, from, to) }
+          }
+        }
+      }
+      // A group whose last row was dragged away keeps one empty row, like a new group.
+      return next.some(g => g.items.length === 0)
+        ? next.map(g => (g.items.length ? g : { ...g, items: [newItem()] }))
+        : next
+    })
   }
 
   async function handleSave() {
@@ -649,6 +766,8 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
                 <PasteIngredientsModal onAdd={addPastedIngredients} onClose={() => setPasteOpen(false)} />
               )}
 
+              <DndContext sensors={dragSensors} collisionDetection={ingredientCollision}
+                onDragOver={handleDragOver} onDragEnd={handleDragEnd}>
               <div style={{ display:'flex', flexDirection:'column', gap:24 }}>
                 {ingredientGroups.map((group, gi) => (
                   <div key={group.id}>
@@ -671,15 +790,17 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
                       </div>
                     )}
 
-                    <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+                    <SortableContext id={`group:${group.id}`} items={group.items.map(it => it.id)} strategy={verticalListSortingStrategy}>
+                    <GroupDropList id={`group:${group.id}`}>
                       {group.items.map((ing, ii) => (
-                        <div key={ii}>
+                        <SortableIngredient key={ing.id} id={ing.id}>{handle => (<>
                           <div style={{
                             display:'grid',
-                            gridTemplateColumns:'1fr 82px 22px',
+                            gridTemplateColumns:'20px 1fr 82px 22px',
                             columnGap:6,
                             alignItems:'center',
                           }}>
+                            {handle}
                             <input
                               ref={el => ingRefs.current[`${gi}:${ii}`] = el}
                               type="text" value={ing.name}
@@ -705,7 +826,7 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
                           </div>
                           <label style={{
                             display:'flex', alignItems:'center', gap:8, cursor:'pointer',
-                            width:'fit-content', marginLeft:2, marginTop:8
+                            width:'fit-content', marginLeft:28, marginTop:8
                           }}>
                             <input type="checkbox" checked={ing.optional || false}
                               onChange={e => updateIng(gi, ii, 'optional', e.target.checked)}
@@ -714,9 +835,10 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
                               {t('form.optional')}
                             </span>
                           </label>
-                        </div>
+                        </>)}</SortableIngredient>
                       ))}
-                    </div>
+                    </GroupDropList>
+                    </SortableContext>
 
                     <button type="button" onClick={() => addIng(gi)}
                       style={{ marginTop:12, fontSize:'0.82rem', color:'var(--text-secondary)',
@@ -728,6 +850,7 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
                   </div>
                 ))}
               </div>
+              </DndContext>
 
               <button type="button" onClick={addGroup}
                 style={{

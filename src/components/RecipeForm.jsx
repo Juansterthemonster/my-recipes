@@ -100,10 +100,35 @@ function GroupDropList({ id, children }) {
 }
 
 /* ─── PHOTO UPLOAD CARD ─────────────────────────────────────────────────────── */
-function PhotoGridUpload({ photos, onFilesAdded, onRemove, fileInputRef }) {
+function PhotoGridUpload({ photos, onFilesAdded, onFilesDropped, onRemove, fileInputRef }) {
   const { t } = useI18n()
+  // Desktop: drag image files from a folder onto this card. Only reacts to real files, so
+  // dragging text or ingredient lines never lights it up.
+  const [dragging, setDragging] = useState(false)
+  const depth = useRef(0)
+  const hasFiles = e => Array.from(e.dataTransfer?.types || []).includes('Files')
+  const full = photos.length >= MAX_PHOTOS
+  const dropProps = {
+    onDragEnter: e => { if (!hasFiles(e)) return; e.preventDefault(); depth.current++; setDragging(true) },
+    onDragOver: e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = full ? 'none' : 'copy' },
+    onDragLeave: e => { if (!hasFiles(e)) return; depth.current = Math.max(0, depth.current - 1); if (!depth.current) setDragging(false) },
+    onDrop: e => {
+      if (!hasFiles(e)) return
+      e.preventDefault(); depth.current = 0; setDragging(false)
+      const imgs = Array.from(e.dataTransfer.files || []).filter(f => /^image\//.test(f.type))
+      if (imgs.length && !full) onFilesDropped(imgs)
+    },
+  }
   return (
-    <div>
+    <div {...dropProps} style={{ position: 'relative' }}>
+      {dragging && (
+        <div style={{
+          position: 'absolute', inset: -8, zIndex: 5, pointerEvents: 'none',
+          background: 'var(--green-tint)', border: '2px dashed var(--green-primary)', borderRadius: 12,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: 'var(--green-primary)', fontSize: '0.88rem', fontWeight: 500, fontFamily: 'var(--font-body)',
+        }}>{full ? t('form.photosFull') : t('form.dropPhotos')}</div>
+      )}
       <label style={{
         display: 'block', fontSize: '0.68rem', fontWeight: 500, letterSpacing: '0.08em',
         textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: 10,
@@ -348,8 +373,8 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
   })
   const fileInputRef = useRef(null)
 
-  async function handlePhotosAdded(e) {
-    const picked = Array.from(e.target.files || [])
+  function handlePhotosAdded(e) { return addPhotoFiles(Array.from(e.target.files || [])) }
+  async function addPhotoFiles(picked) {
     if (!picked.length) return
     // Copy into memory now — picker handles on Android can expire before Save
     const files = await Promise.all(picked.map(snapshotFile))
@@ -658,6 +683,7 @@ export default function RecipeForm({ recipe, onBack, onSave, session }) {
               <PhotoGridUpload
                 photos={photos}
                 onFilesAdded={handlePhotosAdded}
+                onFilesDropped={addPhotoFiles}
                 onRemove={removePhotoAt}
                 fileInputRef={fileInputRef}
               />

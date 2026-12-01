@@ -42,6 +42,7 @@ const UNITS = [
   // Spanish
   'tazas?', 'dientes?', 'pizcas?', 'latas?', 'rebanadas?', 'rodajas?', 'piezas?', 'manojos?', 'ramas?', 'ramitas?',
   'paquetes?', 'pu[ñn]ados?', 'onzas?', 'libras?', 'gramos?', 'kilos?', 'cabezas?', 'barras?', 'botellas?',
+  'kilogramos?', 'mililitros?', 'litros?', 'cucharillas?', 'cucharas?', 'tallos?', 'hojas?', 'cdas?\\.?', 'cdtas?\\.?',
 ]
 const UNIT_RE = new RegExp(`^\\s*(${UNITS.join('|')})(?=[\\s.,;:)/]|$)`, 'i')
 
@@ -54,6 +55,8 @@ const TO_TASTE_RE = /[,\s-]*\b(to taste|au go[uû]t|al gusto|as needed|selon le 
 const NAME_FIRST_RE = /^(.*?\S)\s*(?::|\s[-–—]\s)\s*(.+)$/
 const LOOSE_AMOUNT_RE = /^(?:(?:an?|une?|un|una|some|un peu(?: de)?)\s+)?(?:pinch(?:es)?|dash(?:es)?|handful|splash|knob|pinc[ée]e|poign[ée]e|pizca|pu[ñn]ado|chorrito)\b|^(?:to taste|au go[uû]t|al gusto|as needed|selon le go[uû]t|seg[uú]n sea necesario)\b/i
 const LOOSE_QTY_RE = /^\s*(?:an?|une?|un|una|some|un peu de)\s+(pinch(?:es)?|dash(?:es)?|handful|splash|knob|pincée|pincee|poignée|poignee|pizca|puñado|punado|chorrito)\s*(?:of|de|d['’])?\s+/i
+
+const TITLE_RE = /^(?:ingredients?|ingr[ée]dients?|ingredientes)\s*:?$/i
 
 function clean(s) {
   return s.replace(/\s+/g, ' ').replace(/^[\s,;:.-]+/, '').replace(/[\s,;]+$/, '').trim()
@@ -125,6 +128,7 @@ export function parseIngredientText(text) {
 
   for (const raw of String(text || '').split(/\r?\n/)) {
     if (!raw.trim()) continue
+    if (TITLE_RE.test(raw.trim())) continue   // a bare "Ingredients" title is not an ingredient
     const label = groupLabel(raw.replace(LEAD_BULLET_RE, ''))
     if (label) { start(label); continue }
     const item = parseIngredientLine(raw)

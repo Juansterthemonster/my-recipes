@@ -322,10 +322,21 @@ export default function AuthScreen({ initialMode = 'signin', onExplore = null })
     setShowConfirm(false)
   }
 
+  // Our own inline messages instead of the browser's "required" bubbles (DESIGN.md: never disabled, say what's wrong).
+  function emailProblem() {
+    const v = email.trim()
+    if (!v) return t('auth.err.noEmail')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return t('auth.err.badEmail')
+    return ''
+  }
+
   /* ── Sign in / Sign up ── */
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    if (loading) return
+    const ep = emailProblem(); if (ep) { setError(ep); return }
+    if (!password) { setError(t('auth.err.noPassword')); return }
 
     if (isSignUp) {
       if (password !== confirm) { setError(t('auth.err.mismatch')); return }
@@ -388,6 +399,8 @@ export default function AuthScreen({ initialMode = 'signin', onExplore = null })
   async function handleForgot(e) {
     e.preventDefault()
     setError('')
+    if (loading) return
+    const ep = emailProblem(); if (ep) { setError(ep); return }
     setLoading(true)
     await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin + '/',
@@ -441,18 +454,18 @@ export default function AuthScreen({ initialMode = 'signin', onExplore = null })
         </div>
 
         {error && (
-          <div style={{ background: 'var(--danger-bg)', border: '1px solid var(--danger-border)', color: 'var(--danger-text)', fontSize: '0.85rem', padding: '12px 16px', borderRadius: 8, fontFamily: 'var(--font-body)', marginBottom: 16 }}>
+          <div role="alert" style={{ background: 'var(--danger-bg)', border: '1px solid var(--danger-border)', color: 'var(--danger-text)', fontSize: '0.85rem', padding: '12px 16px', borderRadius: 8, fontFamily: 'var(--font-body)', marginBottom: 16 }}>
             {error}
           </div>
         )}
 
         <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-lg)', border: '1px solid var(--border-soft)', padding: '24px' }}>
-          <form onSubmit={handleForgot} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <form onSubmit={handleForgot} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
               <label style={lbl}>{t('auth.email')}</label>
               <input
                 type="email" required autoComplete="email"
-                value={email} onChange={e => setEmail(e.target.value)}
+                value={email} onChange={e => { setEmail(e.target.value); setError('') }}
                 placeholder={t('auth.emailPlaceholder')}
                 style={inp} onFocus={focus} onBlur={blur}
               />
@@ -521,7 +534,7 @@ export default function AuthScreen({ initialMode = 'signin', onExplore = null })
       )}
 
       {error && (
-        <div style={{ background: 'var(--danger-bg)', border: '1px solid var(--danger-border)', color: 'var(--danger-text)', fontSize: '0.85rem', padding: '12px 16px', borderRadius: 8, fontFamily: 'var(--font-body)', marginBottom: 16 }}>
+        <div role="alert" style={{ background: 'var(--danger-bg)', border: '1px solid var(--danger-border)', color: 'var(--danger-text)', fontSize: '0.85rem', padding: '12px 16px', borderRadius: 8, fontFamily: 'var(--font-body)', marginBottom: 16 }}>
           {error}
         </div>
       )}
@@ -552,13 +565,13 @@ export default function AuthScreen({ initialMode = 'signin', onExplore = null })
           <span style={{ flex: 1, height: 1, background: 'var(--border-soft)' }} />{t('auth.or')}<span style={{ flex: 1, height: 1, background: 'var(--border-soft)' }} />
         </div>
         </>)}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
           <div>
             <label style={lbl}>{t('auth.email')}</label>
             <input
               type="email" required autoComplete="email"
-              value={email} onChange={e => setEmail(e.target.value)}
+              value={email} onChange={e => { setEmail(e.target.value); setError('') }}
               placeholder={t('auth.emailPlaceholder')}
               style={inp} onFocus={focus} onBlur={blur}
             />
@@ -568,7 +581,7 @@ export default function AuthScreen({ initialMode = 'signin', onExplore = null })
             <PasswordField
               label={t('auth.password')}
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={e => { setPassword(e.target.value); setError('') }}
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
               visible={showPassword}
               onToggle={() => setShowPassword(v => !v)}
@@ -598,7 +611,7 @@ export default function AuthScreen({ initialMode = 'signin', onExplore = null })
               <PasswordField
                 label={t('auth.confirmPassword')}
                 value={confirm}
-                onChange={e => setConfirm(e.target.value)}
+                onChange={e => { setConfirm(e.target.value); setError('') }}
                 autoComplete="new-password"
                 visible={showConfirm}
                 onToggle={() => setShowConfirm(v => !v)}

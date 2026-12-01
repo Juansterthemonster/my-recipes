@@ -55,10 +55,14 @@ createRoot(document.getElementById('root')).render(
 
 // Register the service worker (app-shell caching, see public/sw.js).
 // Registered after 'load' so it never competes with the initial render.
-if ('serviceWorker' in navigator) {
+// Production only: in `npm run dev` Vite serves unhashed /src files, which the cache-first worker would keep stale.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch((err) => {
       console.error('Service worker registration failed:', err)
     })
   })
+} else if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+  // Clear any worker a previous dev session left registered on localhost.
+  navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {})
 }

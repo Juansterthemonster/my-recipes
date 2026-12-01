@@ -369,7 +369,9 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
     setDeleteOpen(false); setDeleteText(''); setDeleteError('')
   }
   async function handleDeleteAccount() {
-    if (deleteText.trim().toUpperCase() !== 'DELETE' || deleting) return
+    if (deleting) return
+    // Never disabled: check the typed word on tap and say what's missing.
+    if (deleteText.trim().toUpperCase() !== 'DELETE') { setDeleteError(t('profile.deleteTypeError')); return }
     setDeleting(true); setDeleteError('')
     const { error } = await supabase.rpc('delete_my_account')
     if (error) {
@@ -797,7 +799,7 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
               {t('profile.deleteTypeLabel')}
             </label>
             <input
-              autoFocus value={deleteText} onChange={e => setDeleteText(e.target.value)}
+              autoFocus value={deleteText} onChange={e => { setDeleteText(e.target.value); setDeleteError('') }}
               placeholder="DELETE" autoComplete="off" autoCapitalize="characters" spellCheck={false}
               style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 8, border: '1.5px solid var(--border-soft)', background: 'var(--surface)', fontFamily: 'var(--font-body)', fontSize: '1rem', outline: 'none', marginBottom: 14 }}
             />
@@ -809,12 +811,10 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
               >{t('col.cancel')}</button>
               <button
                 onClick={handleDeleteAccount}
-                disabled={deleting || deleteText.trim().toUpperCase() !== 'DELETE'}
                 style={{
                   background: 'var(--danger-text)', color: 'var(--on-danger)', border: 'none', borderRadius: 'var(--r-full)',
                   padding: '10px 20px', fontFamily: 'var(--font-body)', fontSize: '0.88rem', fontWeight: 600,
-                  opacity: (deleting || deleteText.trim().toUpperCase() !== 'DELETE') ? 0.45 : 1,
-                  cursor: (deleting || deleteText.trim().toUpperCase() !== 'DELETE') ? 'default' : 'pointer',
+                  opacity: deleting ? 0.7 : 1, cursor: 'pointer',
                 }}
               >{deleting ? t('profile.deleting') : t('profile.deleteConfirm')}</button>
             </div>

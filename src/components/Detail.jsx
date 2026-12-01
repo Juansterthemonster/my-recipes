@@ -114,14 +114,14 @@ function IngRow({ ing, scaledAmount, warn }) {
   const displayAmount = scaledAmount ?? ing.amount
   return (
     <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border-soft)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+      {/* Bullet sits on the FIRST line of a name that wraps (top-aligned, centred on that line). */}
+      <div className="text-[1.0625rem] md:text-[0.9rem]" style={{ display: 'flex', alignItems: 'flex-start', gap: 7, minWidth: 0, lineHeight: 1.4 }}>
         <span style={{
           width: 5, height: 5, borderRadius: '50%',
           background: 'var(--green-primary)', flexShrink: 0, display: 'inline-block',
-          position: 'relative', top: '-1px',
+          marginTop: 'calc(0.7em - 3px)',
         }} />
         <span
-          className="text-[1.0625rem] md:text-[0.9rem]"
           style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-body)', lineHeight: 1.4 }}
         >{ing.name}</span>
       </div>
@@ -236,6 +236,7 @@ function CollectionSheet({ recipeId, session, onClose, onToast, onSaved }) {
   const [newColName,   setNewColName]   = useState('')
   const [showInput,    setShowInput]    = useState(false)
   const [creating,     setCreating]     = useState(false)
+  const [nameError,    setNameError]    = useState('')
   const [counts,       setCounts]       = useState({})
   const newColRef = useRef(null)
 
@@ -278,8 +279,10 @@ function CollectionSheet({ recipeId, session, onClose, onToast, onSaved }) {
   }
 
   async function handleCreate() {
+    if (creating) return
     const name = newColName.trim()
-    if (!name) return
+    // Never disabled: validate on tap and say what's wrong.
+    if (!name) { setNameError(t('detail.err.collectionName')); newColRef.current?.focus(); return }
     setCreating(true)
     const { data, error } = await supabase
       .from('collections')
@@ -370,13 +373,13 @@ function CollectionSheet({ recipeId, session, onClose, onToast, onSaved }) {
 
           {/* New collection */}
           <div style={groupCard}>
-            {showInput ? (
+            {showInput ? (<>
               <div style={{ padding: '10px 12px 10px 16px', display: 'flex', gap: 8, alignItems: 'center' }}>
                 <input
                   ref={newColRef}
                   value={newColName}
-                  onChange={e => setNewColName(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') handleCreate(); if (e.key === 'Escape') { setShowInput(false); setNewColName('') } }}
+                  onChange={e => { setNewColName(e.target.value); setNameError('') }}
+                  onKeyDown={e => { if (e.key === 'Enter') handleCreate(); if (e.key === 'Escape') { setShowInput(false); setNewColName(''); setNameError('') } }}
                   placeholder={t('detail.collectionName')}
                   maxLength={60}
                   style={{
@@ -386,23 +389,25 @@ function CollectionSheet({ recipeId, session, onClose, onToast, onSaved }) {
                 />
                 <button
                   onClick={handleCreate}
-                  disabled={!newColName.trim() || creating}
                   style={{
                     flexShrink: 0, padding: '8px 16px', borderRadius: 'var(--r-full)',
-                    background: newColName.trim() ? 'var(--green-primary)' : 'var(--border-soft)',
-                    color: newColName.trim() ? 'var(--on-primary-white)' : 'var(--text-tertiary)',
-                    border: 'none', cursor: newColName.trim() ? 'pointer' : 'default',
+                    background: 'var(--green-primary)', color: 'var(--on-primary-white)',
+                    opacity: creating ? 0.7 : 1,
+                    border: 'none', cursor: 'pointer',
                     fontFamily: 'var(--font-body)', fontSize: '0.85rem', fontWeight: 600,
                     transition: 'background 150ms, color 150ms',
                   }}
                 >{creating ? t('detail.creating') : t('detail.create')}</button>
                 <button
-                  onClick={() => { setShowInput(false); setNewColName('') }}
+                  onClick={() => { setShowInput(false); setNewColName(''); setNameError('') }}
                   aria-label={t('detail.close')}
                   style={{ flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', padding: 6, display: 'flex' }}
                 >{closeIcon}</button>
               </div>
-            ) : (
+              {nameError && (
+                <div role="alert" style={{ padding: '0 16px 12px', color: 'var(--danger-text)', fontSize: '0.82rem', fontFamily: 'var(--font-body)' }}>{nameError}</div>
+              )}
+            </>) : (
               <button
                 onClick={() => setShowInput(true)}
                 style={{

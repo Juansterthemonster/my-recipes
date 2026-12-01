@@ -12,7 +12,7 @@
 
 - **Live URL:** https://my-recipes-juansterthemonsters-projects.vercel.app (check Vercel dashboard for exact URL)
 - **GitHub:** https://github.com/Juansterthemonster/my-recipes
-- **Local dev:** `cd ~/Documents/projects/my-recipes && npm run dev` → http://localhost:5173
+- **Local dev:** `cd ~/Developer/misazon/my-recipes && npm run dev` → http://localhost:5173
 
 ---
 
@@ -1013,7 +1013,7 @@ The cream system navigation bar in Android Chrome (non-edge-to-edge) can't be co
 
 ## How to work with Claude (Cowork)
 
-1. **Give Claude folder access** — in Cowork, share your `~/Documents/projects` folder at the start of each session
+1. **Give Claude folder access** — in Cowork, share your `~/Developer/misazon` folder at the start of each session
 2. **Point Claude to this file** — say "check CLAUDE.md" and Claude reads it to get full context instantly
 3. **Update this file after each session** — add completed features to version history, note new decisions or known issues
 4. **For UI changes** — paste the component name and describe what you want. Claude can read and edit the actual `.jsx` files directly

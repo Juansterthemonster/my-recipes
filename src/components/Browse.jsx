@@ -603,14 +603,6 @@ const blurBtn = {
   transition: 'background 150ms, color 150ms',
 }
 
-function LockIcon() {
-  return (
-    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </svg>
-  )
-}
-
 /* ─── MY RECIPE CARD ───────────────────────────────────────────────────────── */
 function MyRecipeCard({ recipe, onClick, onToggleFavourite }) {
   const { t } = useI18n()
@@ -670,11 +662,10 @@ function MyRecipeCard({ recipe, onClick, onToggleFavourite }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               {isPrivate && (
                 <span style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 4,
                   fontSize: '0.72rem', fontWeight: 600, fontFamily: 'var(--font-body)',
                   background: 'rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.9)',
                   borderRadius: 999, padding: '2px 8px', backdropFilter: 'blur(4px)',
-                }}><LockIcon />{t('card.private')}</span>
+                }}>{t('card.private')}</span>
               )}
               {recipe.is_public && (
                 <span style={{
@@ -745,11 +736,10 @@ function MyRecipeCard({ recipe, onClick, onToggleFavourite }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             {isPrivate && (
               <span style={{
-                display: 'inline-flex', alignItems: 'center', gap: 4,
                 fontSize: '0.72rem', fontWeight: 600, fontFamily: 'var(--font-body)',
                 background: 'var(--ink-08)', color: 'var(--text-secondary)',
                 borderRadius: 999, padding: '2px 8px',
-              }}><LockIcon />{t('card.private')}</span>
+              }}>{t('card.private')}</span>
             )}
             {recipe.is_public && (
               <span style={{

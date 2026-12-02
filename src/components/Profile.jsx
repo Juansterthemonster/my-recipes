@@ -145,7 +145,7 @@ function StatGrid({ items, className = 'grid-cols-2' }) {
 }
 
 /* ─── PROFILE ─────────────────────────────────────────────────────────────── */
-export default function Profile({ session, username, onBack, onSignOut, onUsernameChange, onToast, isAdmin, onOpenAdmin, adminNewCount = 0 }) {
+export default function Profile({ session, username, onBack, onSignOut, onUsernameChange, onToast, isAdmin, adminEntryHidden = false, onToggleAdminEntry, onOpenAdmin, adminNewCount = 0 }) {
   const { t, lang, setLang } = useI18n()
   // Google-only accounts have no password to change
   const hasPassword = !session?.user?.identities || session.user.identities.some(i => i.provider === 'email')
@@ -623,7 +623,26 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
       {isAdmin && (
         <div style={card}>
           <div style={sectionLabel}>Admin</div>
-          <button
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: adminEntryHidden ? 0 : 14 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: '0.9rem', fontWeight: 500, color: 'var(--text-primary)' }}>Show admin shortcut</div>
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                Turn off to hide the dashboard shortcut (useful for screenshots). Only on this device.
+              </div>
+            </div>
+            <button
+              type="button" role="switch" aria-checked={!adminEntryHidden}
+              aria-label="Show admin shortcut" onClick={onToggleAdminEntry}
+              style={{
+                flex: '0 0 auto', width: 46, height: 28, borderRadius: 999, border: 'none', padding: 3, cursor: 'pointer',
+                background: adminEntryHidden ? 'var(--border-soft)' : 'var(--green-primary)',
+                display: 'flex', justifyContent: adminEntryHidden ? 'flex-start' : 'flex-end', transition: 'background 150ms',
+              }}
+            >
+              <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }} />
+            </button>
+          </div>
+          {!adminEntryHidden && <button
             onClick={onOpenAdmin}
             style={{
               background: 'var(--green-primary)', color: 'var(--on-primary)', border: 'none',
@@ -638,7 +657,7 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
                 fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px',
               }}>{adminNewCount} new</span>
             )}
-          </button>
+          </button>}
         </div>
       )}
 

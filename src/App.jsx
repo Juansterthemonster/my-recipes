@@ -38,6 +38,17 @@ export default function App() {
   const [session, setSession] = useState(undefined) // undefined = loading, null = signed out
   const [view, setView]       = useState(RESTORED?.view ?? 'browse')
   const [isAdmin, setIsAdmin]  = useState(false)
+  // Admin-only convenience: hide the dashboard entry points (e.g. for screenshots). Stored on this device only.
+  const [adminEntryHidden, setAdminEntryHidden] = useState(() => {
+    try { return localStorage.getItem('sazon:admin-entry-hidden') === '1' } catch { return false }
+  })
+  function toggleAdminEntry() {
+    setAdminEntryHidden(h => {
+      const next = !h
+      try { localStorage.setItem('sazon:admin-entry-hidden', next ? '1' : '0') } catch {}
+      return next
+    })
+  }
   // true once we know this account has no username yet (first Google sign-in) → ChooseUsername screen
   const [needsUsername, setNeedsUsername] = useState(false)
   // Bumped when a brand-new account's profile row is created: that is when the database copies the
@@ -512,6 +523,8 @@ export default function App() {
             onUsernameChange={newName => setUsername(newName)}
             onToast={showToast}
             isAdmin={isAdmin}
+            adminEntryHidden={adminEntryHidden}
+            onToggleAdminEntry={toggleAdminEntry}
             onOpenAdmin={openAdmin}
             adminNewCount={adminNewCount}
           />
@@ -525,7 +538,7 @@ export default function App() {
             username={username}
             onProfile={openProfile}
             onSelectCollection={openCollection}
-            isAdmin={isAdmin} adminNewCount={adminNewCount} onAdmin={openAdmin}
+            isAdmin={isAdmin && !adminEntryHidden} adminNewCount={adminNewCount} onAdmin={openAdmin}
             mySort={mySort} onMySortChange={changeMySort}
             refreshKey={listRefreshKey}
             onRequireAccount={requireAccount}

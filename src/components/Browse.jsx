@@ -1916,17 +1916,17 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
                   ? <EmptyMyRecipes onAdd={onAdd} />
                   : <EmptyState title={t('empty.noMatches')} sub={t('empty.tryDifferent')} />
               ) : (
-                <div className="masonry-grid">
-                  {myFiltered.map((recipe, idx) => (
-                    <div key={recipe.id} className="masonry-item">
-                      <MyRecipeCard
-                        recipe={recipe}
-                        onClick={() => onSelect(recipe)}
-                        onToggleFavourite={e => toggleFavourite(recipe, e)}
-                      />
-                    </div>
-                  ))}
-                </div>
+                <MasonryGrid
+                  items={myFiltered}
+                  getKey={r => r.id}
+                  renderItem={recipe => (
+                    <MyRecipeCard
+                      recipe={recipe}
+                      onClick={() => onSelect(recipe)}
+                      onToggleFavourite={e => toggleFavourite(recipe, e)}
+                    />
+                  )}
+                />
               )
             )}
 
@@ -1936,25 +1936,23 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
               allLiked.length === 0 ? (
                 <EmptyLiked />
               ) : (
-                <div className="masonry-grid">
-                  {allLiked.map(recipe => (
-                    <div key={recipe.id} className="masonry-item">
-                      {recipe.user_id === uid ? (
-                        <MyRecipeCard
-                          recipe={recipe}
-                          onClick={() => onSelect(recipe)}
-                          onToggleFavourite={e => toggleFavourite(recipe, e)}
-                        />
-                      ) : (
-                        <PublicRecipeCard
-                          recipe={recipe}
-                          onClick={() => onSelect(recipe)}
-                          onToggleLike={e => toggleLike(recipe, e)}
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
+                <MasonryGrid
+                  items={allLiked}
+                  getKey={r => r.id}
+                  renderItem={recipe => recipe.user_id === uid ? (
+                    <MyRecipeCard
+                      recipe={recipe}
+                      onClick={() => onSelect(recipe)}
+                      onToggleFavourite={e => toggleFavourite(recipe, e)}
+                    />
+                  ) : (
+                    <PublicRecipeCard
+                      recipe={recipe}
+                      onClick={() => onSelect(recipe)}
+                      onToggleLike={e => toggleLike(recipe, e)}
+                    />
+                  )}
+                />
               )
             )}
 

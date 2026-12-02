@@ -7,7 +7,7 @@ import { useEffect } from 'react'
    ───────────────────────────────────────────────────────────────────────────── */
 
 const CONTACT_EMAIL = 'support@misazon.app'
-const UPDATED = 'November 5, 2026'
+const UPDATED = 'December 1, 2026'
 
 const h2 = { fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: '1.25rem', color: 'var(--text-primary)', margin: '28px 0 8px' }
 const p  = { margin: '0 0 12px', lineHeight: 1.65 }

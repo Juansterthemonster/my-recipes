@@ -78,7 +78,7 @@ export default function AdminDashboard({ onBack, onOpenRecipe }) {
   const isMobile = useIsMobile()
   const [rows, setRows]       = useState(null)
   const [error, setError]     = useState('')
-  const [sortKey, setSortKey] = useState('signed_up')
+  const [sortKey, setSortKey] = useState('last_visit')
   const [sortDir, setSortDir] = useState('desc')
   const [loadedAt] = useState(() => Date.now())
   const [recent, setRecent]   = useState(null)

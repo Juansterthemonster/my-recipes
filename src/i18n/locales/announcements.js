@@ -5,6 +5,10 @@ export default {
     'ann.explore-without-account.body': 'Anyone can now browse Mi Sazón, open recipes and follow your share links without signing up.',
     'ann.six-photos.title': 'Up to 6 photos per recipe',
     'ann.six-photos.body': 'Each recipe can now have up to 6 photos, and you can choose which one is the cover right from the recipe page.',
+    'ann.user-pages.title': 'Your own cook page',
+    'ann.user-pages.body': 'Every cook now has a shareable page at misazon.app/u/@username. Tap any @username to see their public recipes, or customize your page and privacy anytime in Profile.',
+    'ann.smart-paste.title': 'Paste a whole recipe in one go',
+    'ann.smart-paste.body': 'Use Paste when adding a recipe to drop in an ingredient list — or a full recipe — and Mi Sazón will sort amounts, ingredients, and steps for you.',
   },
   fr: {
     'ann.eyebrow': 'Nouveautés', 'ann.gotIt': 'Compris',
@@ -12,6 +16,10 @@ export default {
     'ann.explore-without-account.body': "Tout le monde peut maintenant parcourir Mi Sazón, ouvrir des recettes et suivre tes liens de partage sans s'inscrire.",
     'ann.six-photos.title': "Jusqu'à 6 photos par recette",
     'ann.six-photos.body': 'Chaque recette peut maintenant avoir jusqu\'à 6 photos, et tu peux choisir la photo de couverture directement depuis la recette.',
+    'ann.user-pages.title': 'Ta propre page de cuisine',
+    'ann.user-pages.body': 'Chaque cuisinier a maintenant sa page partageable sur misazon.app/u/@username. Touche un @username pour voir ses recettes publiques, ou personnalise ta page et ta confidentialité dans Profil.',
+    'ann.smart-paste.title': "Colle une recette entière d'un coup",
+    'ann.smart-paste.body': "Utilise Coller en ajoutant une recette pour déposer une liste d'ingrédients — ou une recette complète — et Mi Sazón trie les quantités, les ingrédients et les étapes pour toi.",
   },
   es: {
     'ann.eyebrow': 'Novedades', 'ann.gotIt': 'Entendido',
@@ -19,5 +27,9 @@ export default {
     'ann.explore-without-account.body': 'Ahora cualquiera puede explorar Mi Sazón, abrir recetas y usar tus enlaces para compartir sin registrarse.',
     'ann.six-photos.title': 'Hasta 6 fotos por receta',
     'ann.six-photos.body': 'Ahora cada receta puede tener hasta 6 fotos, y puedes elegir cuál es la portada directamente desde la receta.',
+    'ann.user-pages.title': 'Tu propia página de cocina',
+    'ann.user-pages.body': 'Ahora cada cocinero tiene su página compartible en misazon.app/u/@username. Toca cualquier @username para ver sus recetas públicas, o personaliza tu página y privacidad en Perfil.',
+    'ann.smart-paste.title': 'Pega una receta entera de una vez',
+    'ann.smart-paste.body': 'Usa Pegar al añadir una receta para soltar una lista de ingredientes — o una receta completa — y Mi Sazón ordenará cantidades, ingredientes y pasos por ti.',
   },
 }

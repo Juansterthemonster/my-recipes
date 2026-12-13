@@ -9,6 +9,7 @@ export const TOURS = [
   { id: 'servings', label: 'Servings − / + (recipe page): shows on the first recipe opened and again around the 4th, twice at most. "Got it" or using the stepper stops it for good.' },
   { id: 'share-guest', label: 'Share button for signed-out visitors (public recipe page): friends don’t need the app or an account' },
   { id: 'share-first', label: 'Share, after someone creates or saves their first recipe. Points at the ⋯ menu while the recipe is private, at the share button once it is public. Reset arms it for the next recipe you open.' },
+  { id: 'author-page', label: 'Tap an @username (recipe page, another cook’s recipe): opens that cook’s page. Shown once, after the other recipe-page tours.' },
 ]
 
 // Tours that can show more than once. max = most times it is shown; repeatAt = the recipe-open count

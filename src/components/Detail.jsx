@@ -672,6 +672,23 @@ export default function Detail({
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipe.id])
+  // Author tour (once): points at "by @username" on another cook's recipe. Lowest priority — it waits
+  // longer than the photo / servings / share tours so it only shows when none of them took this visit's slot.
+  // Closing it any way (Got it, tapping outside, Esc, or tapping the @username) marks it seen for good.
+  const authorRef = useRef(null)
+  const [authorTour, setAuthorTour] = useState(false)
+  function endAuthorTour() {
+    markTourSeen('author-page')
+    setAuthorTour(false)
+  }
+  useEffect(() => {
+    if (isOwner || isStarter || !recipe.author_username || !onOpenUser || tourSeen('author-page')) return
+    const timer = setTimeout(() => {
+      if (authorRef.current && !tourSeen('author-page') && claimTourSlot(visitToken)) setAuthorTour(true)
+    }, 2400)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recipe.id])
   // Desktop (lg+): every photo is a 2:3 tile in one horizontal strip with 8px side margins. When they don't all fit,
   // a cut-off photo runs right to the edge (no margin there), so it is clear there is more, and prev/next arrows scroll.
   const deskStripRef = useRef(null)
@@ -1686,7 +1703,8 @@ export default function Detail({
           }}>
             {(authorName || addedDate) && (
               <p style={{ margin: 0 }}>
-                {authorName && <AuthorText tkey="detail.by" author={authorName} onOpen={isStarter ? null : onOpenUser} />}
+                {authorName && <AuthorText tkey="detail.by" author={authorName} linkRef={authorRef}
+                  onOpen={isStarter ? null : (a => { if (authorTour) endAuthorTour(); onOpenUser?.(a) })} />}
                 {authorName && addedDate && ' · '}
                 {addedDate && t('detail.addedOn', { date: addedDate })}
               </p>
@@ -1879,6 +1897,15 @@ export default function Detail({
         body={t(`tour.${shareTour === 'guest' ? 'share-guest' : shareTour === 'first-private' ? 'share-first-private' : 'share-first'}.body`)}
         buttonLabel={t('tour.gotIt')}
         onClose={endShareTour}
+      />
+
+      <Spotlight
+        open={authorTour}
+        getTarget={() => authorRef.current}
+        title={t('tour.author-page.title')}
+        body={t('tour.author-page.body')}
+        buttonLabel={t('tour.gotIt')}
+        onClose={endAuthorTour}
       />
 
       {/* ── Collection bottom sheet ── */}

@@ -11,12 +11,24 @@
    • Only announcements released in the last RECENT_DAYS are considered, so someone
      coming back after months is not buried in old news.
    • releasedAt = when the feature went live (ISO, UTC).
-   • icon: 'compass' | 'share' | 'photos'                                                   */
+   • icon: 'compass' | 'share' | 'photos' | 'user' | 'sparkles'                             */
 
 export const MAX_VIEWS = 2
 export const RECENT_DAYS = 60
 
 export const ANNOUNCEMENTS = [
+  {
+    id: 'user-pages',
+    releasedAt: '2026-12-13T18:00:00Z',
+    audience: 'existing',
+    icon: 'user',
+  },
+  {
+    id: 'smart-paste',
+    releasedAt: '2026-12-01T18:00:00Z',
+    audience: 'existing',
+    icon: 'sparkles',
+  },
   {
     id: 'explore-without-account',
     releasedAt: '2026-11-20T18:00:00Z',

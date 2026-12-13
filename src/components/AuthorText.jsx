@@ -7,7 +7,7 @@ import { useI18n } from '../i18n'
    does not also open the recipe. */
 const MARK = '\u0001'
 
-export default function AuthorText({ tkey, author, onOpen, stopPropagation = false, linkStyle }) {
+export default function AuthorText({ tkey, author, onOpen, stopPropagation = false, linkStyle, linkRef }) {
   const { t } = useI18n()
   if (!author || !onOpen) return <>{t(tkey, { author })}</>
 
@@ -23,6 +23,7 @@ export default function AuthorText({ tkey, author, onOpen, stopPropagation = fal
       {raw.slice(0, at)}
       <button
         type="button"
+        ref={linkRef}
         onClick={e => { if (stopPropagation) e.stopPropagation(); onOpen(author) }}
         style={{
           background: 'none', border: 'none', padding: 0, margin: 0, cursor: 'pointer',

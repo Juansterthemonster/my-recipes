@@ -16,8 +16,8 @@ import AdminPhotoOptimizer from './AdminPhotoOptimizer'
 const COLUMNS = [
   { key: 'username',            label: 'Username',      num: false },
   { key: 'email',               label: 'Email',         num: false },
-  { key: 'signed_up',           label: 'Signed up',     num: false },
   { key: 'last_visit',          label: 'Last visit',    num: false },
+  { key: 'signed_up',           label: 'Signed up',     num: false },
   { key: 'platforms',           label: 'Platform',      num: false },
   { key: 'recipe_count',        label: 'Recipes',       num: true  },
   { key: 'public_recipe_count', label: 'Public',        num: true  },
@@ -128,7 +128,10 @@ export default function AdminDashboard({ onBack, onOpenRecipe }) {
   }, [rows, sortKey, sortDir])
 
   const newest = useMemo(
-    () => [...(rows || [])].sort((a, b) => new Date(b.signed_up) - new Date(a.signed_up)).slice(0, 15),
+    // most recent visit first; people who never visited go last (newest sign-up first among ties)
+    () => [...(rows || [])].sort((a, b) =>
+      (new Date(b.last_visit || 0) - new Date(a.last_visit || 0)) ||
+      (new Date(b.signed_up) - new Date(a.signed_up))).slice(0, 15),
     [rows])
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -190,7 +193,7 @@ export default function AdminDashboard({ onBack, onOpenRecipe }) {
                         {r.username ? `@${r.username}` : <span style={{ color: 'var(--text-tertiary)', fontWeight: 400 }}>(no username)</span>}
                       </div>
                       <div style={{ fontFamily: 'var(--font-body)', color: 'var(--text-secondary)', fontSize: '0.82rem', marginTop: 2, overflowWrap: 'anywhere' }}>{r.email || '—'}</div>
-                      <div style={{ fontFamily: 'var(--font-body)', color: 'var(--text-tertiary)', fontSize: '0.78rem', marginTop: 2 }}>Signed up {fmtDate(r.signed_up)} · Last visit {fmtDate(r.last_visit)}</div>
+                      <div style={{ fontFamily: 'var(--font-body)', color: 'var(--text-tertiary)', fontSize: '0.78rem', marginTop: 2 }}>Last visit {fmtDate(r.last_visit)} · Signed up {fmtDate(r.signed_up)}</div>
                       <div style={{ marginTop: 8 }}><PlatformBadges platforms={r.platforms} /></div>
                       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${sortable ? 4 : 2}, 1fr)`, gap: 8, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-soft)' }}>
                         {[['Recipes', 'recipe_count'], ['Public', 'public_recipe_count'], ['Liked', 'liked_count'], ['Collections', 'collection_count']].filter(([, k]) => sortable || k === 'recipe_count' || k === 'public_recipe_count').map(([label, k]) => (
@@ -230,8 +233,8 @@ export default function AdminDashboard({ onBack, onOpenRecipe }) {
                         {r.username ? `@${r.username}` : <span style={{ color: 'var(--text-tertiary)' }}>(no username)</span>}
                       </td>
                       <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border-soft)', color: 'var(--text-secondary)' }}>{r.email || '—'}</td>
-                      <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border-soft)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{fmtDate(r.signed_up)}</td>
                       <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border-soft)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{fmtDate(r.last_visit)}</td>
+                      <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border-soft)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{fmtDate(r.signed_up)}</td>
                       <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border-soft)' }}><PlatformBadges platforms={r.platforms} /></td>
                       {['recipe_count', 'public_recipe_count', 'liked_count', 'collection_count'].filter(k => sortable || k === 'recipe_count' || k === 'public_recipe_count').map(k => (
                         <td key={k} style={{ padding: '11px 16px', borderBottom: '1px solid var(--border-soft)', textAlign: 'right', color: 'var(--text-primary)' }}>{Number(r[k])}</td>
@@ -363,7 +366,7 @@ export default function AdminDashboard({ onBack, onOpenRecipe }) {
 
 
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, margin: '8px 2px 10px' }}>
-                      <div style={{ ...labelStyle }}>Newest users · {newest.length} of {rows.length}</div>
+                      <div style={{ ...labelStyle }}>Recently active users · {newest.length} of {rows.length}</div>
                       <button onClick={openUsers} style={{
                         background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                         fontFamily: 'var(--font-body)', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)',

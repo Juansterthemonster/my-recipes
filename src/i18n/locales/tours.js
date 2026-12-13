@@ -11,6 +11,8 @@ export default {
     'tour.share-first.body': 'Send the link to a friend. They can open it right away, with no app and no account.',
     'tour.share-first-private.title': 'Want to share it?',
     'tour.share-first-private.body': 'Choose “Make recipe public” in this menu, then send the link. Friends can open it with no app and no account.',
+    'tour.author-page.title': 'Meet the cook',
+    'tour.author-page.body': "Tap any cook's @username to see their public recipes.",
   },
   fr: {
     'tour.gotIt': 'Compris',
@@ -24,6 +26,8 @@ export default {
     'tour.share-first.body': 'Envoie le lien à un ami. Il peut l’ouvrir tout de suite, sans appli et sans compte.',
     'tour.share-first-private.title': 'Envie de la partager ?',
     'tour.share-first-private.body': 'Choisis « Rendre la recette publique » dans ce menu, puis envoie le lien. Tes amis peuvent l’ouvrir sans appli et sans compte.',
+    'tour.author-page.title': 'Découvre le cuisinier',
+    'tour.author-page.body': "Touche le @username d'un cuisinier pour voir ses recettes publiques.",
   },
   es: {
     'tour.gotIt': 'Entendido',
@@ -37,5 +41,7 @@ export default {
     'tour.share-first.body': 'Envía el enlace a un amigo. Puede abrirla al instante, sin app y sin cuenta.',
     'tour.share-first-private.title': '¿Quieres compartirla?',
     'tour.share-first-private.body': 'Elige «Hacer la receta pública» en este menú y luego envía el enlace. Tus amigos pueden abrirla sin app y sin cuenta.',
+    'tour.author-page.title': 'Conoce al cocinero',
+    'tour.author-page.body': 'Toca el @username de cualquier cocinero para ver sus recetas públicas.',
   },
 }

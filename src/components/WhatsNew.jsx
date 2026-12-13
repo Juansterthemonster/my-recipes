@@ -26,6 +26,12 @@ function Icon({ name }) {
   if (name === 'share') return (
     <svg {...common}><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.6" y1="13.5" x2="15.4" y2="17.5" /><line x1="15.4" y1="6.5" x2="8.6" y2="10.5" /></svg>
   )
+  if (name === 'user') return (
+    <svg {...common}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+  )
+  if (name === 'sparkles') return (
+    <svg {...common}><path d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9L10 3z" /><path d="M18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9L18 14z" /></svg>
+  )
   return (
     <svg {...common}><circle cx="12" cy="12" r="10" /><polygon points="16.2 7.8 13.9 13.9 7.8 16.2 10.1 10.1 16.2 7.8" /></svg>
   )

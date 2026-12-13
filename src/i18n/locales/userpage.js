@@ -2,6 +2,10 @@
 export default {
   en: {
     'nav.myPage': 'My profile page',
+    'profile.blocked': 'Blocked users', 'profile.manageBlocked': 'Manage blocked users', 'profile.blockedDone': 'Done',
+    'profile.blockedHint': "People you've blocked are hidden from Explore and Liked, and their page is hidden from you. Unblock someone to see their recipes again.",
+    'profile.blockedEmpty': "You haven't blocked anyone.", 'profile.blockedUnknown': 'Unknown user',
+    'profile.blockedLoadError': "Couldn't load your blocked users.",
     'profile.viewMyPage': 'View my profile page', 'profile.editPublicPage': 'Edit public page',
 
     'userPage.back': 'Back', 'userPage.share': 'Share page', 'userPage.linkCopiedToast': 'Page link copied',
@@ -56,6 +60,10 @@ export default {
   },
   fr: {
     'nav.myPage': 'Ma page de profil',
+    'profile.blocked': 'Utilisateurs bloqués', 'profile.manageBlocked': 'Gérer les utilisateurs bloqués', 'profile.blockedDone': 'Terminé',
+    'profile.blockedHint': "Les personnes que tu as bloquées sont masquées dans Explorer et Aimées, et leur page t'est masquée. Débloque quelqu'un pour revoir ses recettes.",
+    'profile.blockedEmpty': "Tu n'as bloqué personne.", 'profile.blockedUnknown': 'Utilisateur inconnu',
+    'profile.blockedLoadError': "Impossible de charger tes utilisateurs bloqués.",
     'profile.viewMyPage': 'Voir ma page de profil', 'profile.editPublicPage': 'Modifier ma page publique',
 
     'userPage.back': 'Retour', 'userPage.share': 'Partager la page', 'userPage.linkCopiedToast': 'Lien de la page copié',
@@ -110,6 +118,10 @@ export default {
   },
   es: {
     'nav.myPage': 'Mi página de perfil',
+    'profile.blocked': 'Usuarios bloqueados', 'profile.manageBlocked': 'Administrar usuarios bloqueados', 'profile.blockedDone': 'Listo',
+    'profile.blockedHint': 'Las personas que bloqueaste se ocultan en Explorar y Favoritas, y su página se oculta para ti. Desbloquea a alguien para volver a ver sus recetas.',
+    'profile.blockedEmpty': 'No has bloqueado a nadie.', 'profile.blockedUnknown': 'Usuario desconocido',
+    'profile.blockedLoadError': 'No pudimos cargar tus usuarios bloqueados.',
     'profile.viewMyPage': 'Ver mi página de perfil', 'profile.editPublicPage': 'Editar página pública',
 
     'userPage.back': 'Atrás', 'userPage.share': 'Compartir página', 'userPage.linkCopiedToast': 'Enlace de la página copiado',

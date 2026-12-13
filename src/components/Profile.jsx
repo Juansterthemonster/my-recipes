@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { GLASS } from '../utils/glass'
 import GlassDialog from './GlassDialog'
 import EditUserPageModal from './EditUserPageModal'
+import BlockedUsersDialog from './BlockedUsersDialog'
 import { supabase } from '../supabase'
 import { useI18n, LANGUAGES, translate } from '../i18n'
 import { getAiConsent, setAiConsent, AI_DAILY_LIMIT } from '../utils/aiPaste'
@@ -176,6 +177,7 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
   const [usernameSaved,   setUsernameSaved]   = useState(false)
   const [usernameOpen,    setUsernameOpen]    = useState(false)
   const [editPageOpen,    setEditPageOpen]    = useState(false)   // public user page editor
+  const [blockedOpen,     setBlockedOpen]     = useState(false)   // blocked users list
   const [passwordOpen,    setPasswordOpen]    = useState(false)
 
   // ── Change password
@@ -627,6 +629,19 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
         >{t('profile.contactSupport')} · support@misazon.app</a>
       </div>
 
+      {/* ── Blocked users ── */}
+      <div style={card}>
+        <div style={sectionLabel}>{t('profile.blocked')}</div>
+        <p style={{
+          fontFamily: 'var(--font-body)', fontSize: '0.875rem', color: 'var(--text-secondary)',
+          margin: '0 0 14px', lineHeight: 1.5,
+        }}>{t('profile.blockedHint')}</p>
+        <button type="button" onClick={() => setBlockedOpen(true)} style={{
+          ...GLASS, borderRadius: 'var(--r-full)', fontFamily: 'var(--font-body)',
+          fontSize: '0.9rem', fontWeight: 500, padding: '10px 22px', color: 'var(--text-primary)', cursor: 'pointer',
+        }}>{t('profile.manageBlocked')}</button>
+      </div>
+
       {/* ── Owner-only: app dashboard (shown only when the database says this account is an admin) ── */}
       {isAdmin && (
         <div style={card}>
@@ -847,6 +862,10 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
             </div>
           </div>
         </div>
+      )}
+
+      {blockedOpen && (
+        <BlockedUsersDialog userId={session.user.id} onClose={() => setBlockedOpen(false)} onToast={onToast} />
       )}
 
       {editPageOpen && (

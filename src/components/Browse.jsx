@@ -1402,6 +1402,9 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
   const [publicRecipes, setPublicRecipes] = useState(cached ? cached.pub : [])
   const [collections, setCollections]     = useState(cached ? cached.collections : [])
   const [loading, setLoading]             = useState(!cached)
+  // Authors I have blocked: their recipes are left out of Explore and Liked (same as the iOS app).
+  // A ref, not state, because it only filters what fetchAll stores and what the "new recipes" check asks for.
+  const blockedRef = useRef(new Set(cached?.blocked || []))
   // Signed out: the two sample recipes (read-only) shown in My Recipes and the Sample collection
   const [samples, setSamples]             = useState([])
   const [sampleOpen, setSampleOpen]       = useState(false)
@@ -1511,15 +1514,20 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
   // Background check for new public recipes: on open, every minute, and when the app comes back to
   // the foreground. A light one-row query, so the dot shows up even if the app stayed open all day.
   useEffect(() => {
-    if (!uid) return
+    if (!uid || loading) return
     let cancelled = false
     let lastCheck = 0
     async function check() {
       if (document.visibilityState === 'hidden') return        // nobody is looking
       if (Date.now() - lastCheck < 60000) return              // at most once a minute
       lastCheck = Date.now()
-      const base = () => supabase.from('recipes').select('made_public_at, created_at')
-        .eq('is_public', true).neq('user_id', uid).limit(1)
+      const base = () => {
+        let q = supabase.from('recipes').select('made_public_at, created_at')
+          .eq('is_public', true).neq('user_id', uid)
+        // a blocked author's new recipe must not light the dot
+        if (blockedRef.current.size) q = q.not('user_id', 'in', `(${[...blockedRef.current].join(',')})`)
+        return q.limit(1)
+      }
       let res = await base().order('made_public_at', { ascending: false, nullsFirst: false })
       if (res.error) res = await base().order('created_at', { ascending: false })   // migration not run yet
       const r = res.data && res.data[0]
@@ -1536,7 +1544,7 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('focus', check)
     }
-  }, [uid])
+  }, [uid, loading])
 
   // Opening Explore clears the dot (and remembers it on the profile, so it holds on every device).
   useEffect(() => {
@@ -1568,7 +1576,7 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
       setSamples(rows.map(r => ({ ...r, author_username: names[r.user_id] || null, is_liked: false })))
     }
     const pubQuery = supabase.from('recipes').select('*').eq('is_public', true)
-    const [myRes, pubRes, likesRes, colRes, opensRes] = await Promise.all([
+    const [myRes, pubRes, likesRes, colRes, opensRes, blockRes] = await Promise.all([
       uid ? supabase.from('recipes').select('*')
         .eq('user_id', uid)
         .order('created_at', { ascending: false }) : none,
@@ -1582,7 +1590,12 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
       // When I last opened each of my recipes (private table; errors = migration not run yet)
       uid ? supabase.from('recipe_opens').select('recipe_id, opened_at')
         .eq('user_id', uid) : none,
+      // Authors I blocked (errors = table not reachable → keep the previous list)
+      uid ? supabase.from('blocked_users').select('blocked_id')
+        .eq('blocker_id', uid) : none,
     ])
+    if (!blockRes.error) blockedRef.current = new Set((blockRes.data || []).map(b => b.blocked_id))
+    const blockedIds = blockedRef.current
     if (!myRes.error) {
       const openedAt = new Map((opensRes.data || []).map(o => [o.recipe_id, o.opened_at]))
       finalMy = (myRes.data || []).map(r => ({ ...r, last_opened_at: openedAt.get(r.id) || null }))
@@ -1590,7 +1603,7 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
     }
 
     if (!pubRes.error) {
-      const pubData  = pubRes.data || []
+      const pubData  = (pubRes.data || []).filter(r => !blockedIds.has(r.user_id))
       const likedIds = new Set((likesRes.data || []).map(l => l.recipe_id))
       // Fetch author usernames for all public recipe creators in one query
       const authorIds = [...new Set(pubData.map(r => r.user_id).filter(Boolean))]
@@ -1653,7 +1666,7 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
     }
 
     // Remember the lists for a quick return from a recipe — only when everything loaded.
-    if (uid && finalMy && finalPub && finalCols) setListCache(uid, { my: finalMy, pub: finalPub, collections: finalCols })
+    if (uid && finalMy && finalPub && finalCols) setListCache(uid, { my: finalMy, pub: finalPub, collections: finalCols, blocked: [...blockedIds] })
     setLoading(false)
   }
 

@@ -58,6 +58,7 @@ my-recipes/
   supabase_migration_admin_recent_recipes.sql admin_recent_recipes() (v4.11)
   supabase_migration_explore.sql           recipes.made_public_at + trigger, profiles.explore_seen_at (v4.12)
   supabase_migration_delete_account.sql    delete_my_account() (v4.15)
+  supabase_migration_user_pages.sql        user_pages + get_user_page() + admin_hide_user_page() + reports.target_type (v4.45)
   src/i18n/                index.jsx (provider, t, tagLabel, translate) + locales/*.js (en/fr/es, auto-merged)
   src/components/AdminDashboard.jsx, PasteIngredientsModal.jsx, LegalPage.jsx, ChooseUsername.jsx   (v4.10 / v4.9 / v4.14 / v4.16)
   src/utils/parseIngredients.js, adminSeen.js                    (v4.9 / v4.11)
@@ -1066,3 +1067,10 @@ The cream system navigation bar in Android Chrome (non-edge-to-edge) can't be co
 - Ingredients: `PasteIngredientsModal` → `api/parse-ingredients.js` (Claude Haiku) with `utils/parseIngredients.js` as the fallback.
 - Instructions: `PasteStepsModal` (link in the Steps card of `RecipeForm`) → `api/parse-steps.js` with `utils/parseSteps.js` as the fallback. Aims for few steps (3–8 typical, never one per sentence); each line becomes one numbered step.
 - Both share one consent (`utils/aiPaste.js`, per device) and one daily allowance (15 AI pastes/user/day, `use_ai_quota`). Any AI failure falls back to the simple splitter.
+
+### v4.45 — User pages: `/u/<username>` (staged, 2026-12-13; SQL to run)
+Spec: `_handoffs/HANDOFF_user_pages.md`. **DB:** `supabase_migration_user_pages.sql` (table `user_pages`, RPC `get_user_page`, `admin_hide_user_page`, `reports.target_type`, `admin_reports` returns `target_type`).
+- `UserPage.jsx` — public page (avatar or Deep Teal monogram, optional display name / bio / location / link, public recipes with Explore's search, filters, sort via `MasonryGrid` + `PublicRecipeCard`). States: public, 0 recipes, private (visitor), private (owner, cream banner + Make public), blocked (+ Unblock), not found, couldn't load, signed out. Non-owner ••• menu: Report profile (`reports` row, `target_type: 'profile'`, `recipe_id: null`) and Block (`blocked_users`).
+- `EditUserPageModal.jsx` — owner editor; **never auto-fills** optional fields from sign-in data; validate-on-save with inline `#B3261E` errors; avatar cropped to 512×512 WebP (`utils/cropAvatar.js`) and uploaded with `uploadToR2(blob, 'avatar_<userId>')`.
+- `AuthorText.jsx` makes `@username` inside any translated sentence a button (`card.by`, `detail.by`, `detail.originalEdited`); on cards it stops propagation.
+- Routing: `App.jsx` view `'user'`, `userPageName`, history state `{ view: 'user', username }`, URL `/u/<username>` (Vercel's SPA rewrite already serves it). Share link is always `https://misazon.app/u/<username>`.

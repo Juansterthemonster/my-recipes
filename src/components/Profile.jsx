@@ -2,6 +2,7 @@ import { getThemePref, setThemePref } from '../utils/theme'
 import { useState, useEffect } from 'react'
 import { GLASS } from '../utils/glass'
 import GlassDialog from './GlassDialog'
+import EditUserPageModal from './EditUserPageModal'
 import { supabase } from '../supabase'
 import { useI18n, LANGUAGES, translate } from '../i18n'
 import { getAiConsent, setAiConsent, AI_DAILY_LIMIT } from '../utils/aiPaste'
@@ -145,7 +146,7 @@ function StatGrid({ items, className = 'grid-cols-2' }) {
 }
 
 /* ─── PROFILE ─────────────────────────────────────────────────────────────── */
-export default function Profile({ session, username, onBack, onSignOut, onUsernameChange, onToast, isAdmin, adminEntryHidden = false, onToggleAdminEntry, onOpenAdmin, adminNewCount = 0 }) {
+export default function Profile({ session, username, onBack, onSignOut, onUsernameChange, onToast, isAdmin, adminEntryHidden = false, onToggleAdminEntry, onOpenAdmin, adminNewCount = 0, onOpenUserPage }) {
   const { t, lang, setLang } = useI18n()
   // Google-only accounts have no password to change
   const hasPassword = !session?.user?.identities || session.user.identities.some(i => i.provider === 'email')
@@ -174,6 +175,7 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
   const [usernameError,   setUsernameError]   = useState(null)
   const [usernameSaved,   setUsernameSaved]   = useState(false)
   const [usernameOpen,    setUsernameOpen]    = useState(false)
+  const [editPageOpen,    setEditPageOpen]    = useState(false)   // public user page editor
   const [passwordOpen,    setPasswordOpen]    = useState(false)
 
   // ── Change password
@@ -468,6 +470,12 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
           }}
         >@{username}</h1>
         <div className="flex flex-wrap gap-x-5 gap-y-1">
+          {username && onOpenUserPage && (
+            <button type="button" style={linkBtn} onClick={() => onOpenUserPage(username)}>{t('profile.viewMyPage')}</button>
+          )}
+          {username && (
+            <button type="button" style={linkBtn} onClick={() => setEditPageOpen(true)}>{t('profile.editPublicPage')}</button>
+          )}
           <button type="button" style={linkBtn}
             onClick={() => { setNewUsername(username || ''); setUsernameError(null); setUsernameStatus(null); setUsernameOpen(true) }}
           >{t('profile.changeUsername')}</button>
@@ -839,6 +847,15 @@ export default function Profile({ session, username, onBack, onSignOut, onUserna
             </div>
           </div>
         </div>
+      )}
+
+      {editPageOpen && (
+        <EditUserPageModal
+          userId={session.user.id}
+          username={username}
+          onClose={() => setEditPageOpen(false)}
+          onSaved={() => onToast?.(t('userPage.editDialog.savedToast'))}
+        />
       )}
 
     </div>

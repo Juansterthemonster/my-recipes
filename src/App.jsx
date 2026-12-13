@@ -12,6 +12,7 @@ import WhatsNew from './components/WhatsNew'
 import AuthScreen from './components/AuthScreen'
 import ResetPassword from './components/ResetPassword'
 import Profile from './components/Profile'
+import UserPage from './components/UserPage'
 import { useI18n } from './i18n'
 import { patchCachedMyRecipe } from './utils/listCache'
 import { DetailSkeleton } from './components/Skeletons'
@@ -27,16 +28,25 @@ const RESTORED = (() => {
     const st = window.history.state
     if (!st) return null
     if ((st.view === 'detail' || st.view === 'edit') && st.recipe) return st
+    if (st.view === 'user' && st.username) return st
     if (st.view === 'collection' && st.collection) return st
     if (st.view === 'add' || st.view === 'profile' || st.view === 'admin') return st
   } catch { /* no history state: start normally */ }
   return null
 })()
 
+// /u/<username> (a person's public page): usernames are 3–20 letters, digits, _ or -
+const USER_PATH = /^\/u\/@?([A-Za-z0-9_-]{1,40})\/?$/
+const pathUsername = () => {
+  try { return window.location.pathname.match(USER_PATH)?.[1] ?? null } catch { return null }
+}
+const INITIAL_USER = typeof window === 'undefined' ? null : (RESTORED?.view === 'user' ? RESTORED.username : pathUsername())
+
 export default function App() {
   const { t, setLang } = useI18n()
   const [session, setSession] = useState(undefined) // undefined = loading, null = signed out
-  const [view, setView]       = useState(RESTORED?.view ?? 'browse')
+  const [view, setView]       = useState(RESTORED?.view ?? (INITIAL_USER ? 'user' : 'browse'))
+  const [userPageName, setUserPageName] = useState(INITIAL_USER)   // whose page the 'user' view shows
   const [isAdmin, setIsAdmin]  = useState(false)
   // Admin-only convenience: hide the dashboard entry points (e.g. for screenshots). Stored on this device only.
   const [adminEntryHidden, setAdminEntryHidden] = useState(() => {
@@ -114,6 +124,8 @@ export default function App() {
         setSelectedRecipe(null)
         setView('browse')
         setAuthView('signin')
+        // Don't leave a /u/<name> path under the sign-in screen
+        if (window.location.pathname.startsWith('/u/')) window.history.replaceState({ view: 'auth', mode: 'signin' }, '', '/#signin')
       } else {
         if (session) setAuthView(null)
         setSession(session)
@@ -132,7 +144,14 @@ export default function App() {
       window.location.hash + window.location.search
     )
     if (!shareRecipeId && !authReturn && !RESTORED) {
-      window.history.replaceState({ view: 'browse', tab: activeTab, recipe: null }, '', `#${activeTab}`)
+      if (INITIAL_USER) {
+        // Opened a user-page link: Explore sits under the page so Back lands there (like a shared recipe)
+        window.history.replaceState({ view: 'browse', tab: 'public', recipe: null }, '', '/#public')
+        window.history.pushState({ view: 'user', tab: 'public', username: INITIAL_USER }, '', `/u/${INITIAL_USER}`)
+        setActiveTab('public')
+      } else {
+        window.history.replaceState({ view: 'browse', tab: activeTab, recipe: null }, '', `#${activeTab}`)
+      }
     }
   }, [])
 
@@ -161,6 +180,7 @@ export default function App() {
       else if (s.view === 'add')                  { setSelectedRecipe(null);     setView('add') }
       else if (s.view === 'profile')              { setView('profile') }
       else if (s.view === 'admin')                { setView('admin') }
+      else if (s.view === 'user' && s.username)   { setUserPageName(s.username); setView('user') }
       else if (s.view === 'collection' && s.collection) {
         setSelectedCollection(s.collection)
         setView('collection')
@@ -178,7 +198,7 @@ export default function App() {
   // Scroll to top whenever the active view changes
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [view])
+  }, [view, userPageName])
 
   // After every sign-in, ensure a profiles row exists and resolve the display username.
   useEffect(() => {
@@ -382,6 +402,21 @@ export default function App() {
     })
   }, [isAdmin, view])
 
+  // A person's public page. The URL is the shareable /u/<username> link.
+  function openUserPage(name) {
+    if (!name) return
+    window.history.pushState({ view: 'user', tab: activeTab, username: name }, '', `/u/${name}`)
+    setUserPageName(name)
+    setView('user')
+  }
+  // "Back to Explore" from a page that has nothing to show (not found / private)
+  function goExplore() {
+    setSelectedRecipe(null)
+    setView('browse')
+    setActiveTab('public')
+    window.history.replaceState({ view: 'browse', tab: 'public', recipe: null }, '', '/#public')
+  }
+
   function openAdmin() {
     window.history.pushState({ view: 'admin', tab: activeTab, recipe: null }, '', '#admin')
     setView('admin')
@@ -401,7 +436,7 @@ export default function App() {
     setSelectedRecipe(null)
     setView('browse')
     setActiveTab('mine')
-    window.history.replaceState({ view: 'browse', tab: 'mine', recipe: null }, '', '#mine')
+    window.history.replaceState({ view: 'browse', tab: 'mine', recipe: null }, '', '/#mine')   // '/' so a /u/<name> path doesn't linger
   }
 
   // After someone's first own recipe (not counting the starter recipes every account gets), switch on the
@@ -527,6 +562,20 @@ export default function App() {
             onToggleAdminEntry={toggleAdminEntry}
             onOpenAdmin={openAdmin}
             adminNewCount={adminNewCount}
+            onOpenUserPage={openUserPage}
+          />
+        )}
+        {view === 'user' && userPageName && (
+          <UserPage
+            key={userPageName.toLowerCase()}
+            username={userPageName}
+            session={session}
+            onBack={goBack}
+            onExplore={goExplore}
+            onSelectRecipe={recipe => openDetail(recipe)}
+            onRequireAccount={requireAccount}
+            onSignIn={() => openAuth('signin')}
+            onToast={showToast}
           />
         )}
         {view === 'admin' && isAdmin && session && <AdminDashboard onBack={() => { setAdminNewCount(0); goBack() }} onOpenRecipe={openRecipeById} />}
@@ -537,6 +586,9 @@ export default function App() {
             activeTab={activeTab} onTabChange={openTab}
             username={username}
             onProfile={openProfile}
+            onMyPage={() => username && openUserPage(username)}
+            onOpenUser={openUserPage}
+            username={username}
             onSelectCollection={openCollection}
             isAdmin={isAdmin && !adminEntryHidden} adminNewCount={adminNewCount} onAdmin={openAdmin}
             mySort={mySort} onMySortChange={changeMySort}
@@ -565,6 +617,7 @@ export default function App() {
             onToast={showToast}
             fromCollection={detailFromCollection}
             username={username}
+            onOpenUser={openUserPage}
             onRequireAccount={session ? null : requireAccount}
           />
         )}

@@ -7,6 +7,7 @@
 /* ─── HEART ICON ───────────────────────────────────────────────────────────── */
 import { useI18n, tagLabel, translate } from '../i18n'
 import CardImg from './CardImg'
+import AuthorText from './AuthorText'
 import { useTitleOverlay } from '../utils/useTitleOverlay'
 
 export function HeartIcon({ filled }) {
@@ -270,7 +271,7 @@ export function MyRecipeCard({ recipe, onClick, onToggleFavourite, onRemove }) {
 }
 
 /* ─── PUBLIC RECIPE CARD ───────────────────────────────────────────────────── */
-export function PublicRecipeCard({ recipe, onClick, onToggleLike, onRemove }) {
+export function PublicRecipeCard({ recipe, onClick, onToggleLike, onRemove, onOpenUser = null }) {
   const { t } = useI18n()
   const { nameRef, blockRef, overlay } = useTitleOverlay(OVERLAY_IMAGE, recipe.photo_url)
   const hasPhoto = !!recipe.photo_url
@@ -345,7 +346,7 @@ export function PublicRecipeCard({ recipe, onClick, onToggleLike, onRemove }) {
               color: 'rgba(255,255,255,0.55)',
               marginTop: 6, letterSpacing: '0.01em',
             }}>
-              {t('card.by', { author: recipe.author_username })}
+              <AuthorText tkey="card.by" author={recipe.author_username} onOpen={onOpenUser} stopPropagation linkStyle={{ padding: '6px 4px', margin: '-6px -4px' }} />
             </div>
           )}
         </div>
@@ -425,7 +426,7 @@ export function PublicRecipeCard({ recipe, onClick, onToggleLike, onRemove }) {
             color: 'var(--text-tertiary)',
             marginTop: 6, letterSpacing: '0.01em',
           }}>
-            {t('card.by', { author: recipe.author_username })}
+            <AuthorText tkey="card.by" author={recipe.author_username} onOpen={onOpenUser} stopPropagation linkStyle={{ padding: '6px 4px', margin: '-6px -4px' }} />
           </div>
         )}
       </div>

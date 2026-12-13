@@ -38,8 +38,17 @@ const RESOLUTION_TEXT = {
   deleted:      'Recipe deleted',
   dismissed:    'Dismissed — no action taken',
 }
+// A report on someone's public user page (not a recipe). target_type comes from admin_reports() once
+// supabase_migration_user_pages.sql has run; the name check covers the gap before that.
+const isProfileReport = r =>
+  r.target_type === 'profile'
+  || (r.target_type === undefined && !r.recipe_id && /^@[A-Za-z0-9_-]{3,20}$/.test(r.recipe_name || ''))
+
 function outcomeText(r) {
   if (r.status === 'open') return 'Nothing done yet'
+  if (isProfileReport(r) && r.resolution === 'made_private') {
+    return r.resolved_at ? `User page hidden · ${fmtDateTime(r.resolved_at)}` : 'User page hidden'
+  }
   const what = RESOLUTION_TEXT[r.resolution]
     || (r.status === 'dismissed' ? RESOLUTION_TEXT.dismissed : 'Actioned (what was done was not recorded)')
   return r.resolved_at ? `${what} · ${fmtDateTime(r.resolved_at)}` : what
@@ -101,6 +110,11 @@ export default function AdminReports({ onOpenRecipe, onCountChange }) {
   const makePrivate = r => run(r, () =>
     supabase.rpc('admin_take_down_recipe', { p_recipe_id: r.recipe_id, p_delete: false }))
 
+  const hideUserPage = r => {
+    if (!window.confirm(`Hide ${r.author_username ? '@' + r.author_username : 'this user'}'s page? It becomes private. Their public recipes stay in Explore.`)) return
+    run(r, () => supabase.rpc('admin_hide_user_page', { p_user_id: r.author_id }))
+  }
+
   const deleteRecipe = r => {
     if (!window.confirm(`Permanently delete "${r.recipe_name || 'this recipe'}"? This cannot be undone.`)) return
     run(r, () => supabase.rpc('admin_take_down_recipe', { p_recipe_id: r.recipe_id, p_delete: true }))
@@ -154,7 +168,18 @@ export default function AdminReports({ onOpenRecipe, onCountChange }) {
                     <span style={{ background: 'var(--green-tint)', color: 'var(--text-primary)', fontSize: '0.64rem', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '2px 8px', borderRadius: 999, marginRight: 8, verticalAlign: 'middle' }}>
                       {REASONS[r.reason] || r.reason}
                     </span>
-                    {r.recipe_exists && r.recipe_is_public && onOpenRecipe ? (
+                    {isProfileReport(r) ? (
+                      <>
+                        <span style={{ color: 'var(--text-tertiary)' }}>User page: </span>
+                        {r.author_username ? (
+                          <a href={`/u/${r.author_username}`} target="_blank" rel="noopener noreferrer" style={{
+                            fontWeight: 600, color: 'var(--text-primary)', textDecoration: 'underline', textUnderlineOffset: 3,
+                          }}>@{r.author_username}</a>
+                        ) : (
+                          <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{r.recipe_name || '(unknown)'}</span>
+                        )}
+                      </>
+                    ) : r.recipe_exists && r.recipe_is_public && onOpenRecipe ? (
                       <button onClick={() => onOpenRecipe(r.recipe_id)} style={{
                         background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left',
                         font: 'inherit', fontWeight: 600, color: 'var(--text-primary)',
@@ -163,9 +188,11 @@ export default function AdminReports({ onOpenRecipe, onCountChange }) {
                     ) : (
                       <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{r.recipe_name || '(untitled)'}</span>
                     )}
-                    <span style={{ color: 'var(--text-tertiary)' }}>
-                      {' · '}{!r.recipe_exists ? 'deleted' : r.recipe_is_public ? 'public' : 'private'}
-                    </span>
+                    {!isProfileReport(r) && (
+                      <span style={{ color: 'var(--text-tertiary)' }}>
+                        {' · '}{!r.recipe_exists ? 'deleted' : r.recipe_is_public ? 'public' : 'private'}
+                      </span>
+                    )}
                   </div>
                   <div style={{ color: 'var(--text-tertiary)', whiteSpace: 'nowrap', fontSize: '0.8rem' }}>{fmtDateTime(r.created_at)}</div>
                 </div>
@@ -196,10 +223,13 @@ export default function AdminReports({ onOpenRecipe, onCountChange }) {
                 )}
 
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-                  {isOpen && r.recipe_exists && r.recipe_is_public && (
+                  {isProfileReport(r) && isOpen && r.author_id && (
+                    <button disabled={busy} onClick={() => hideUserPage(r)} style={btn('primary')}>Hide user page</button>
+                  )}
+                  {!isProfileReport(r) && isOpen && r.recipe_exists && r.recipe_is_public && (
                     <button disabled={busy} onClick={() => makePrivate(r)} style={btn('primary')}>Make private</button>
                   )}
-                  {r.recipe_exists && (
+                  {!isProfileReport(r) && r.recipe_exists && (
                     <button disabled={busy} onClick={() => deleteRecipe(r)} style={btn('danger')}>Delete recipe</button>
                   )}
                   {isOpen

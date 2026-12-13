@@ -10,6 +10,7 @@ import { slugify } from '../utils/slugify'
 import { getNativeShare } from '../utils/inApp'
 import Spotlight from './Spotlight'
 import GlassDialog from './GlassDialog'
+import AuthorText from './AuthorText'
 import { tourSeen, markTourSeen, claimTourSlot, countVisit, countedDue, markTourShown, markTourDone, tourArmed } from '../utils/tours'
 
 // Must match the MAX_PHOTOS check in RecipeForm.jsx — same cap, enforced on
@@ -55,13 +56,14 @@ function WarnIcon() {
 /* ─── SHARE ICON BUTTON ─────────────────────────────────────────────────────
    44 × 44 px touch target (Apple / Google HIG minimum) with a centred 18 px
    icon — matches the visual weight of the existing kebab and back buttons.  */
-function ShareBtn({ onClick, copied }) {
+export function ShareBtn({ onClick, copied, label }) {
   const { t } = useI18n()
+  const shareLabel = label || t('detail.share')   // `label` lets other screens (user page) say what is being shared
   return (
     <button
       onClick={onClick}
-      aria-label={copied ? t('detail.linkCopied') : t('detail.share')}
-      title={copied ? t('detail.linkCopied') : t('detail.share')}
+      aria-label={copied ? t('detail.linkCopied') : shareLabel}
+      title={copied ? t('detail.linkCopied') : shareLabel}
       style={{
         /* 44 × 44 touch target so the button is easy to tap on mobile */
         width: 44, height: 44,
@@ -518,6 +520,7 @@ export default function Detail({
   onToast,
   fromCollection = false,
   username = null,
+  onOpenUser = null,          // opens a user's page (/u/<username>); makes the @username links tappable
 }) {
   const { t, formatDate } = useI18n()
   const [recipe, setRecipe]               = useState(initialRecipe)
@@ -1669,7 +1672,7 @@ export default function Detail({
             fontStyle: 'italic', lineHeight: 1.4,
           }}>
             {originalAuthor
-              ? t('detail.originalEdited', { author: originalAuthor })
+              ? <AuthorText tkey="detail.originalEdited" author={originalAuthor} onOpen={onOpenUser} />
               : t('detail.changedOriginal')}
           </p>
         )}
@@ -1683,7 +1686,7 @@ export default function Detail({
           }}>
             {(authorName || addedDate) && (
               <p style={{ margin: 0 }}>
-                {authorName && t('detail.by', { author: authorName })}
+                {authorName && <AuthorText tkey="detail.by" author={authorName} onOpen={isStarter ? null : onOpenUser} />}
                 {authorName && addedDate && ' · '}
                 {addedDate && t('detail.addedOn', { date: addedDate })}
               </p>

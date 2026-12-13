@@ -3,8 +3,10 @@ import { supabase } from '../supabase'
 import MasonryGrid from './MasonryGrid'
 import { getListCache, setListCache, beginListFetch } from '../utils/listCache'
 import { sortRecipes, MY_SORTS, EXPLORE_SORTS, sortSession } from '../utils/sortRecipes'
+import { TIME_FILTERS } from '../utils/timeFilters'
 import { useI18n, tagLabel, translate } from '../i18n'
 import CardImg from './CardImg'
+import AuthorText from './AuthorText'
 import CollectionEditModal from './CollectionEditModal'
 import CollectionCoverPicker from './CollectionCoverPicker'
 import { RecipeGridSkeleton, CollectionGridSkeleton } from './Skeletons'
@@ -36,16 +38,21 @@ function AdminIcon() {
 }
 
 /* ─── NAV ──────────────────────────────────────────────────────────────────── */
-function Nav({ onAdd, onAddCollection, onProfile, isAdmin = false, adminNewCount = 0, onAdmin, signedIn = true, onSignIn }) {
+function Nav({ onAdd, onAddCollection, onProfile, onMyPage, username = null, isAdmin = false, adminNewCount = 0, onAdmin, signedIn = true, onSignIn }) {
   const { t } = useI18n()
   const isPhone = useIsPhone()   // phones: account menu is a bottom sheet, Add is the floating button
   const [addOpen,  setAddOpen]  = useState(false)
   const addRef  = useRef(null)
+  // Account menu (profile icon): "My page" + "Profile & settings". Without a username yet it is just the profile button.
+  const [acctOpen, setAcctOpen] = useState(false)
+  const acctRef = useRef(null)
+  const hasAcctMenu = !!(username && onMyPage)
 
   useEffect(() => {
     function handleClick(e) {
       if (e.target.closest?.('[role="dialog"]')) return   // taps inside a bottom sheet
       if (addRef.current  && !addRef.current.contains(e.target))  setAddOpen(false)
+      if (acctRef.current && !acctRef.current.contains(e.target)) setAcctOpen(false)
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
@@ -154,13 +161,51 @@ function Nav({ onAdd, onAddCollection, onProfile, isAdmin = false, adminNewCount
           </button>
         )}
 
-        {/* Profile & settings (sign out lives in there) */}
-        <button
-          onClick={onProfile}
-          aria-label={t('nav.profile')}
-          title={t('nav.profile')}
-          style={navIconBtn}
-        ><ProfileIcon /></button>
+        {/* Account: "My page" + "Profile & settings" (sign out lives in there) */}
+        <div ref={acctRef} style={{ position: 'relative' }}>
+          <button
+            onClick={hasAcctMenu ? () => setAcctOpen(o => !o) : onProfile}
+            aria-label={hasAcctMenu ? t('nav.accountMenu') : t('nav.profile')}
+            title={hasAcctMenu ? t('nav.accountMenu') : t('nav.profile')}
+            {...(hasAcctMenu ? { 'aria-haspopup': 'menu', 'aria-expanded': acctOpen } : {})}
+            style={navIconBtn}
+          ><ProfileIcon /></button>
+
+          {hasAcctMenu && !isPhone && acctOpen && (
+            <div role="menu" style={{
+              position: 'absolute', right: 0, top: 'calc(100% + 8px)',
+              background: 'var(--surface)', border: '1px solid var(--border-soft)',
+              borderRadius: 8, boxShadow: '0 4px 20px rgba(0,0,0,0.10)',
+              minWidth: 190, zIndex: 100, overflow: 'hidden',
+            }}>
+              <div style={{
+                padding: '10px 16px 8px', fontSize: '0.78rem', color: 'var(--text-tertiary)',
+                fontFamily: 'var(--font-body)', borderBottom: '1px solid var(--border-soft)', overflowWrap: 'anywhere',
+              }}>@{username}</div>
+              <button
+                role="menuitem"
+                onClick={() => { setAcctOpen(false); onMyPage() }}
+                style={{ ...addItemStyle, borderBottom: '1px solid var(--border-soft)' }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'var(--green-primary)'; e.currentTarget.style.color = 'var(--on-primary)' }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--text-primary)' }}
+              >{t('nav.myPage')}</button>
+              <button
+                role="menuitem"
+                onClick={() => { setAcctOpen(false); onProfile() }}
+                style={addItemStyle}
+                onMouseEnter={e => { e.currentTarget.style.background = 'var(--green-primary)'; e.currentTarget.style.color = 'var(--on-primary)' }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--text-primary)' }}
+              >{t('nav.profile')}</button>
+            </div>
+          )}
+        </div>
+        {hasAcctMenu && isPhone && (
+          <BottomSheet open={acctOpen} onClose={() => setAcctOpen(false)} label={t('nav.accountMenu')}>
+            <div style={{ padding: '2px 8px 10px', fontSize: '0.85rem', color: 'var(--text-tertiary)', fontFamily: 'var(--font-body)', overflowWrap: 'anywhere' }}>@{username}</div>
+            <SheetRow onClick={() => { setAcctOpen(false); onMyPage() }}>{t('nav.myPage')}</SheetRow>
+            <SheetRow last onClick={() => { setAcctOpen(false); onProfile() }}>{t('nav.profile')}</SheetRow>
+          </BottomSheet>
+        )}
       </div>
       )}
     </div>
@@ -266,7 +311,7 @@ function SortButton({ sort }) {
   )
 }
 
-function SearchBar({ search, onSearch, filtersOpen, onToggleFilters, hasActiveFilters, sort = null }) {
+export function SearchBar({ search, onSearch, filtersOpen, onToggleFilters, hasActiveFilters, sort = null }) {
   const { t } = useI18n()
   const isPhone = useIsPhone()
   const filterActive = filtersOpen || hasActiveFilters
@@ -319,11 +364,6 @@ function SearchBar({ search, onSearch, filtersOpen, onToggleFilters, hasActiveFi
 const DIETARY_FILTERS   = ['Vegetarian', 'Vegan', 'Pescatarian', 'Gluten free', 'Keto']
 const MEAL_TYPE_FILTERS = ['Breakfast', 'Lunch', 'Dinner', 'Dessert', 'Snack', 'Side', 'Sauce']
 const VISIBILITY_FILTERS = ['Public', 'Private']
-const TIME_FILTERS      = [
-  { label: 'Under 15 mins', tkey: 'filter.time.15', maxMins: 15 },
-  { label: 'Under 30 mins', tkey: 'filter.time.30', maxMins: 30 },
-  { label: 'Under 1 h',     tkey: 'filter.time.60', maxMins: 60 },
-]
 
 /* ─── FILTER BAR ───────────────────────────────────────────────────────────── */
 function PillGroup({ label, options, active, onToggle, renderLabel = o => o }) {
@@ -365,7 +405,7 @@ function PillGroup({ label, options, active, onToggle, renderLabel = o => o }) {
   )
 }
 
-function FilterBar({ activeDietary, activeMealTypes, activeTime, onToggleDietary, onToggleMealType, onToggleTime, visibility }) {
+export function FilterBar({ activeDietary, activeMealTypes, activeTime, onToggleDietary, onToggleMealType, onToggleTime, visibility }) {
   const { t } = useI18n()
   return (
     <div
@@ -777,7 +817,7 @@ function NewBadge({ onPhoto = false }) {
   )
 }
 
-function PublicRecipeCard({ recipe, onClick, onToggleLike, isNew = false }) {
+function PublicRecipeCard({ recipe, onClick, onToggleLike, isNew = false, onOpenUser = null }) {
   const { t } = useI18n()
   const { nameRef, blockRef, overlay } = useTitleOverlay(OVERLAY_IMAGE, recipe.photo_url)
   const hasPhoto = !!recipe.photo_url
@@ -842,7 +882,7 @@ function PublicRecipeCard({ recipe, onClick, onToggleLike, isNew = false }) {
               color: 'rgba(255,255,255,0.55)',
               marginTop: 6, letterSpacing: '0.01em',
             }}>
-              {t('card.by', { author: recipe.author_username })}
+              <AuthorText tkey="card.by" author={recipe.author_username} onOpen={onOpenUser} stopPropagation linkStyle={{ padding: '6px 4px', margin: '-6px -4px' }} />
             </div>
           )}
         </div>
@@ -907,7 +947,7 @@ function PublicRecipeCard({ recipe, onClick, onToggleLike, isNew = false }) {
             color: 'var(--text-tertiary)',
             marginTop: 6, letterSpacing: '0.01em',
           }}>
-            {t('card.by', { author: recipe.author_username })}
+            <AuthorText tkey="card.by" author={recipe.author_username} onOpen={onOpenUser} stopPropagation linkStyle={{ padding: '6px 4px', margin: '-6px -4px' }} />
           </div>
         )}
       </div>
@@ -1346,7 +1386,7 @@ function EmptyCollectionCard({ onCreate }) {
 }
 
 /* ─── BROWSE ───────────────────────────────────────────────────────────────── */
-export default function Browse({ onSelect, onAdd, session, activeTab, onTabChange, onProfile, onSelectCollection, isAdmin = false, adminNewCount = 0, onAdmin, mySort = 'newest', onMySortChange, refreshKey = 0, onRequireAccount, onSignIn }) {
+export default function Browse({ onSelect, onAdd, session, activeTab, onTabChange, onProfile, onMyPage, onOpenUser, username = null, onSelectCollection, isAdmin = false, adminNewCount = 0, onAdmin, mySort = 'newest', onMySortChange, refreshKey = 0, onRequireAccount, onSignIn }) {
   const { t, lang } = useI18n()
   // Signed-out visitors browse Explore; anything that needs an account calls onRequireAccount
   const uid = session?.user?.id || null
@@ -1800,7 +1840,7 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
       <Nav
         onAdd={onAdd}
         onAddCollection={() => setModalMode('create')}
-        onProfile={onProfile}
+        onProfile={onProfile} onMyPage={onMyPage} username={username}
         isAdmin={isAdmin} adminNewCount={adminNewCount} onAdmin={onAdmin}
         signedIn={!!uid} onSignIn={onSignIn}
       />
@@ -1950,6 +1990,7 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
                       recipe={recipe}
                       onClick={() => onSelect(recipe)}
                       onToggleLike={e => toggleLike(recipe, e)}
+                      onOpenUser={onOpenUser}
                     />
                   )}
                 />
@@ -2004,6 +2045,7 @@ export default function Browse({ onSelect, onAdd, session, activeTab, onTabChang
                         isNew={latestIds.has(recipe.id)}
                         onClick={() => onSelect(recipe)}
                         onToggleLike={e => toggleLike(recipe, e)}
+                        onOpenUser={onOpenUser}
                       />
                     )}
                   />

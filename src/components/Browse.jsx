@@ -362,7 +362,7 @@ export function SearchBar({ search, onSearch, filtersOpen, onToggleFilters, hasA
 
 /* ─── FILTER CONSTANTS ──────────────────────────────────────────────────────── */
 const DIETARY_FILTERS   = ['Vegetarian', 'Vegan', 'Pescatarian', 'Gluten free', 'Keto']
-const MEAL_TYPE_FILTERS = ['Breakfast', 'Lunch', 'Dinner', 'Dessert', 'Snack', 'Side', 'Sauce']
+const MEAL_TYPE_FILTERS = ['Breakfast', 'Lunch', 'Dinner', 'Appetizer', 'Dessert', 'Snack', 'Side', 'Sauce']
 const VISIBILITY_FILTERS = ['Public', 'Private']
 
 /* ─── FILTER BAR ───────────────────────────────────────────────────────────── */
